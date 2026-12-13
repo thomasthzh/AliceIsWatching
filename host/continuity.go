@@ -21,6 +21,7 @@ type origin struct {
 	instance string
 	file     os.FileInfo
 	prefix   string
+	header   string
 	length   int
 }
 
@@ -41,7 +42,7 @@ func bind(path string) origin {
 	if i := bytes.IndexByte(b, '\n'); i >= 0 {
 		b = b[:i+1]
 	}
-	return origin{fileInstance(f), fi, fingerprint(b), len(b)}
+	return origin{instance: fileInstance(f), file: fi, prefix: fingerprint(b), length: len(b)}
 }
 
 // Check the open handle, not just the path or a cached size/time pair.
@@ -66,7 +67,11 @@ func (l Log) current() (os.FileInfo, bool) {
 }
 func (l Log) valid() bool { _, ok := l.current(); return ok }
 func (p *Project) identity(l Log) string {
-	return fingerprint([]byte(p.Root + "\n" + l.agent + "\n" + l.path + "\n" + p.targets[l.key].ID + "\n" + l.origin.prefix + "\n" + l.origin.instance))
+	prefix := l.origin.prefix
+	if l.origin.header != "" {
+		prefix = l.origin.header
+	}
+	return fingerprint([]byte(p.Root + "\n" + l.agent + "\n" + l.path + "\n" + p.targets[l.key].ID + "\n" + prefix + "\n" + l.origin.instance))
 }
 
 // Resume at an actual visible message, not an ordinal in a changing page.
@@ -194,10 +199,17 @@ func (h *Host) handoff(args []string) error {
 	if index < 1 || nth < 1 || nth > 128 {
 		return errors.New("请核对会话序号与提问序号")
 	}
-	for _, p := range h.projects {
+	slot := ""
+	if h.lib != nil {
+		if index > len(h.slots) {
+			return errors.New("请先输入 H 核对自动会话编号")
+		}
+		slot = h.slots[index-1]
+	}
+	for _, p := range h.allProjects() {
 		for _, l := range p.logs {
 			index--
-			if index != 0 {
+			if slot != "" && slot != p.identity(l) || slot == "" && index != 0 {
 				continue
 			}
 			if !l.valid() {
@@ -238,12 +250,20 @@ func (p *Project) ref(l Log) string {
 	return "本地 " + p.identity(l)[:6]
 }
 func (h *Host) showSlots() {
+	h.busy.Lock()
+	defer h.busy.Unlock()
+	h.slots = nil
 	i := 0
-	for _, p := range h.projects {
+	for _, p := range h.allProjects() {
 		for _, l := range p.logs {
 			i++
-			title := "记录待重新选择"
-			if l.valid() {
+			title := "记录已变更"
+			h.slots = append(h.slots, p.identity(l))
+			if h.lib != nil && strings.HasPrefix(l.key, "a-") {
+				if item := h.lib.current.Load().byKey[l.key]; item != nil && item.project != nil {
+					title = "[" + p.ref(l) + "] " + fmt.Sprint(item.data["thread"].(object)["title"])
+				}
+			} else if l.valid() {
 				title = "[" + p.ref(l) + "] " + fmt.Sprint(l.card()["title"])
 			}
 			fmt.Printf("%d  %s / %s  %s\n", i, p.Name, l.agent, strings.Map(func(r rune) rune {

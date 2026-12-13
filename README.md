@@ -1,8 +1,8 @@
 <img src="android/res/drawable-nodpi/alice.png" width="96" alt="AliceIsWatching">
 
-# 爱丽丝在看着你 · AliceIsWatching 1.1
+# 爱丽丝在看着你 · AliceIsWatching 1.2
 
-**在 Android 上接着读 Windows 里的 Codex、Antigravity 和 DeepSeek Harness（DSH）。** 选择允许接入的会话后，通过自己的 Tailscale 网络使用。没有云端中继，不需要把对话上传到仓库。
+**在 Android 上接着读 Windows 里的 Codex、Antigravity 和 DeepSeek Harness（DSH）。** 双击 Windows Host 即可自动发现当前账户的会话，免选文件夹、免选日志、免写配置。手机通过自己的 Tailscale 网络配对后直接阅读。没有云端中继，不需要把对话上传到仓库。
 
 Android 8.0+ 原生应用 · Windows x64 本机网关 · Tailscale 私网
 
@@ -24,7 +24,7 @@ Android 8.0+ 原生应用 · Windows x64 本机网关 · Tailscale 私网
 
 ## 阅读与交接
 
-1. **找回旧答案**：会话页选来源，点「搜索 → 查正文」。查的是电脑已选的会话，不止标题和当前一页。点结果回到原消息，返回仍保留结果。可以按来源筛选，逐文件从新到旧分页，每批最多 16 条命中；单次界面最多保留 160 条。每条最多检索 256 KiB 可见正文，超过首屏节选的命中单独显示匹配段落。不建持久化全文索引。
+1. **找回旧答案**：会话页选来源，点「搜索 → 查正文」。查的是电脑已发现的会话和已配置的记录，不止标题和当前一页。点结果回到原消息，返回仍保留结果。可以按来源筛选，逐文件从新到旧分页，每批最多 16 条命中；单次界面最多保留 160 条。每条最多检索 256 KiB 可见正文，超过首屏节选的命中单独显示匹配段落。不建持久化全文索引。
 2. **断网继续读**：已配对后，打开会话的「••• → 保存本页供离线阅读」，回会话页点「离线」。按需加密收藏最多 3 条会话，每条保留当前位置附近最多 32 条消息节选。收藏不自动更新，离线页只可读、搜索和起草，不含 Git、审批和执行权限。移除收藏不影响草稿、电脑原文或其他会话。
 3. **检查连接**：「连接」显示最近一次同步时间和网关请求耗时，包含网络及电脑处理时间，不是帧率或纯网络时延。可随时手工刷新。
 4. **避免重复操作**：发送、审批、中断和撤回前先记下对应请求的标识。回包丢失只核对状态，不自动重复提交，过期请求不会替代新的审批。
@@ -33,7 +33,7 @@ Android 8.0+ 原生应用 · Windows x64 本机网关 · Tailscale 私网
 
 ## 电脑放下，手机接着读
 
-桌面和手机共用所选会话的原始记录，不把三种 Agent 改造成同一种聊天室。会话标题来自近期提问，可能随对话更新。认线程请看项目和编号：Codex、Antigravity 有原始编号时显示首 8 位和末 4 位；“本地”编号是本应用的短标识，不是服务商的会话 ID。
+桌面和手机共用会话的原始记录，不把三种 Agent 改造成同一种聊天室。会话标题来自近期提问，可能随对话更新。认线程请看项目和编号：Codex、Antigravity 有原始编号时显示首 8 位和末 4 位；“本地”编号是本应用的短标识，不是服务商的会话 ID。
 
 | 在 Windows 网关窗口输入 | 手机上发生的事 |
 |---|---|
@@ -67,8 +67,8 @@ Android 8.0+ 原生应用 · Windows x64 本机网关 · Tailscale 私网
 
 ## 连接 Windows
 
-1. 解压完整包，在可写目录运行 `dist/AliceIsWatchingHost.exe`。初次启动选取项目根目录、允许显示的具体 JSONL 或 DSH 压缩文件，再逐项选择交互权限。无须管理员权限。配置写到 EXE 同目录的 `projects.json`。也可将自备配置拖到 EXE 上打开。
-2. **首次使用 Codex**：想在手机上切换模型和权限，首次向导请启用原线程分析。按需再选工作区写入；自动审查另行选择。未开通原线程交互时，模型栏只显示历史，不提供会失效的选择器。
+1. 解压后双击 `dist/AliceIsWatchingHost.exe`，无需管理员权限或预先创建文件。窗口显示一次性配对码和各来源候选数量，先索引最近的会话，旧记录在后台补齐。
+2. 安卓安装同包的 `dist/AliceIsWatching.apk`。首次打开是离线演示，点底部「连接」。如果已有指向本机 `http://127.0.0.1:47821` 的 Tailscale HTTPS 转发，直接用它，跳到第 4 步。
 3. 让电脑、安卓手机同时连接自己的 Tailscale。先看 `tailscale serve status`，确认端口 8443 空闲；另开 PowerShell 窗口运行：
 
 ```powershell
@@ -83,11 +83,26 @@ tailscale serve --https=8443 http://127.0.0.1:47821
 | 入口 | 本应用内可做 | 需要回到原应用 |
 |---|---|---|
 | Codex | 查看历史、工具摘要、续接已选持久线程；查看手机发起轮次的计划（若有）、申请中断、处理受支持的一次性命令审批 | 桌面正在执行的另一轮、文件越界审批、网络权限、复杂提问或其他未实现的交互 |
-| Antigravity | 阅读所选会话和产物；向正在运行的指定会话排队补充要求，领取前可撤回 | 唤醒空闲的 App 会话、操作 IDE、审批或修改产物 |
+| Antigravity | 阅读会话和产物；向配置了 Hook、正在运行的指定会话排队补充要求，领取前可撤回 | 唤醒空闲的 App 会话、操作 IDE、审批或修改产物 |
 | DSH | 读取原生事件、任务清单、交付物、轮次与用量，定位后起草 | 在官方 DSH Web 或第三方 DSH Go 手动选择主机及会话，发送、审批及执行 |
-| 项目 | 预览 Git 已跟踪的 UTF-8 文件、暂存及未暂存差异、打开配置的 HTTPS 项目预览 | 直接编辑文件、提交、终端及桌面操作 |
+| 项目 | 已开启项目访问时，预览 Git 已跟踪的 UTF-8 文件、暂存及未暂存差异、打开配置的 HTTPS 项目预览 | 直接编辑文件、提交、终端及桌面操作 |
 
-**来源**：Codex 常见位置为 `%USERPROFILE%\.codex\sessions\年\月\日\rollout-*.jsonl`。Antigravity App 为 `%USERPROFILE%\.gemini\antigravity\brain\会话UUID\.system_generated\logs\transcript.jsonl`，CLI 和 IDE 数据目录常为 `antigravity-cli` 和 `antigravity-ide`。按住 Ctrl 可在同一目录多选；新会话需补充到配置。网关不自动遍历其他私人会话，不接管桌面凭据。
+### 自动发现范围
+
+| 来源 | 当前 Windows 账户下的识别位置 |
+|---|---|
+| Codex | `%USERPROFILE%\.codex` 及 `CODEX_HOME` 中的 `sessions`、`archived_sessions`，识别日期目录或根目录中的 `rollout-*.jsonl` |
+| Antigravity | `%USERPROFILE%\.gemini\{antigravity,antigravity-ide,antigravity-cli}\brain\<UUID>\.system_generated\logs\transcript.jsonl`，不重复计入同目录的 `transcript_full.jsonl` |
+| DSH | `%USERPROFILE%\.dsh`、`DSH_HOME` 及 `%USERPROFILE%\DSH-Portable-Isolated\DSH-Portable\.dsh\isolated\home` 下的 `sessions\<项目桶>\<会话目录>\session[.vN].jsonl[.zstd]` |
+
+- Host 每次扫描结束约 6 秒后自动重扫，按 **R 回车**可提前重扫；在 EXE 目录运行 `.\AliceIsWatchingHost.exe --inventory` 只输出识别状态和候选文件数，不启动监听，也不解析会话正文。来源标记表示发现程序或记录目录，不表示应用正在运行。
+- 手机上打开「会话」。最近的先显示，列表每批最多 192 条变更，自动接收后续批次。点「自动发现」查看各来源数量。会话移出支持目录后会从在线列表撤下。候选数不等于成功解析数；文件未写完、无可见消息或格式不支持时可能暂时没有正文。选择来源筛选，点会话才按页读取消息。
+- 只按已知路径和命名规则发现，跳过目录链接，不遍历项目目录。按记录头内的工作目录分组；目录已不存在也能读历史。缺少目录时归入对应来源。隔离版单独归类。
+- **自动发现只开通历史阅读**，包括已保存的公开对话、DSH 任务与交付、Antigravity 成果、搜索和续读。配对设备可读这些记录；不按工作目录自动开通文件、Git、提问或执行。纯阅读到这里就完成了。
+
+### 可选：给指定会话增加交互
+
+无配置时运行 `.\AliceIsWatchingHost.exe --configure` 才会打开高级向导，配置保存在 EXE 旁的 `projects.json`。Codex 选择原线程分析后才启用模型和推理选择，工作区写入和自动审查分开设置。正常双击会合并该文件与自动发现结果，同一路径仅保留手动配置；配置有误时只启用自动阅读。要**只共享指定记录**，用 `.\AliceIsWatchingHost.exe .\projects.json` 显式传入配置路径，不会再添加其他来源。
 
 修改配置前先退出网关。以下为一个配置示例，替换项目和文件路径后使用：
 
@@ -136,7 +151,7 @@ tailscale serve --https=8443 http://127.0.0.1:47821
 
 ### Antigravity：按会话排队，独立阅读产物
 
-- 设置 `Artifacts: true`，只读取所选会话目录中的 `task.md`、`implementation_plan.md` 和 `walkthrough.md`。常规文件上限 256 KiB，预览 96 KiB。
+- 自动发现默认显示可读成果。手动配置的记录需设置 `Artifacts: true`。只读取对应会话目录中的 `task.md`、`implementation_plan.md` 和 `walkthrough.md`。常规文件上限 256 KiB，预览 96 KiB。
 - 设置 `AntigravityHook: true` 后，还需本人在**单目录项目**的 `.agents/hooks.json` 中合并以下配置。保留其他条目，按实际 EXE 路径替换示例，优先选择无空格路径。按原应用提示启用该工作区 Hook，重新打开工作区后在电脑执行一次正常对话。
 
 ```json
@@ -158,7 +173,7 @@ tailscale serve --https=8443 http://127.0.0.1:47821
 
 ### DeepSeek Harness：官方 DSH 与第三方 DSH Go 分开
 
-从 DSH 工作区选用有效代的 `session.vN.jsonl.zstd` 或 `session.vN.jsonl`，也识别无版本号名称。网关不改原始记录。Zstandard 展开上限 64 MiB，内存最多复用一个解压快照。对话只投影可显示的用户、助手文本和部分工具摘要。
+自动从每个 DSH 会话目录选用最高有效版本的 `session.vN.jsonl.zstd` 或 `session.vN.jsonl`，也识别无版本号名称。网关不改原始记录。Zstandard 流式解码，解码器窗口上限 64 MiB。只缓存最近一份会话的尾部（最多 8 MiB），可读取展开后超过 64 MiB 的会话；向前翻阅旧窗口时会重新解码，不向磁盘写明文副本。对话只投影可显示的用户、助手文本和部分工具摘要。
 
 面板解析最近 4 MiB 内的 [DSH SessionEventMap](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/core/session/src/types.ts)、[todo/write](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/todo.zh.md) 和 [deliverables/presented](https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/subsystems/deliverables.zh.md)。仅显示最后一次清单（含清空，最多 100 项）、最近 64 个可显示的交付文件名与说明、48 轮状态。交付物不授予外部文件读取权限；工具参数、原始结果、内部推理与注入上下文不进入面板。没有结束事件标为「未见结束」，不判断实时在线；无用量记录不显示数字。
 
@@ -169,8 +184,8 @@ tailscale serve --https=8443 http://127.0.0.1:47821
 - 手机使用 Android 原生 View，无 WebView。按字节游标反向读取，每页 32 条，单会话保留 320 条原始记录；工具摘要连续显示为一组。前台会话页约 1.3 秒、其他页面约 3.1 秒检查一次更新，ETag 未变返回 304；锚点仍在最新页时增量传输。不是后台推送或逐 token 直播。
 - 只解析可识别的公开文本和部分已完成工具类别，不显示内部推理和原始工具输出。每次反向分页最多回扫 4 MiB；按位置向前读时按块跳过大型工具输出，单行大于 1 MiB 跳过。单条预览最多 12,000 字节，超出可按需读至 256 KiB。Git 列表最多展示前 240 个匹配项，文本与差异预览 96 KiB。隐藏路径和部分敏感文件名会过滤，但会话和文件正文可能仍含隐私。
 - 网关只监听 `127.0.0.1:47821`，电脑授权重启失效；手机用 Android Keystore 与 AES-GCM 保护配对凭据、草稿、阅读位置和待核对记录。不会把整份会话或审批命令自动写入本机档案；手动引用到草稿的文字也会随草稿保存。输入停顿约 550 毫秒或切到后台时异步保存，突然断电可能丢失最后一次未完成的写入。不内置遥测或第三方中继。签名私钥不在交付包中。
-- 复测包含普通与压缩的 DSH 合成事件、三套会话页和审查操作、合成 30,000 条记录、反向分页和增量、Git 差异、模拟 Codex 协议、Windows 网关及 Hook 子进程、Android 15 Robolectric 原生渲染（340 和 412 dp）、小屏字号与长代码定位。另测了加密离线收藏后重建页面、跨来源搜索、超长正文命中、操作确认隔离、30,000 条历史后追加 440 条、跨 4 MiB 工具输出续读、同大小同时间的来源变更、回执丢失时切换会话、首页 304 后正文补读、页面快速重建和 Windows 进程重新配对。
-- **还需真机确认**：首次配对、Android Keystore 实际写入与进程回收、软键盘和系统栏、长文快速滚动帧率，以及 Tailscale 在 Wi-Fi / 蜂窝网络间切换。建议先用一个非关键项目，验证电脑交接、草稿恢复、手机发起的真实 Codex 轮次和 Antigravity 下一次调用，最后核对 DSH Web 或第三方客户端交接。未使用私人会话或真实模型做验收。
+- 复测包含无配置启动 EXE、三来源自动发现、归档和隔离版、后台新增与变更、2,025 条独立会话的分批同步、超过 64 MiB 的 DSH 合成记录、普通与压缩的 DSH 合成事件、三套会话页和审查操作、合成 30,000 条记录、反向分页和增量、Git 差异、模拟 Codex 协议、Windows 网关及 Hook 子进程、Android 15 Robolectric 原生渲染（340 和 412 dp）、小屏字号与长代码定位。另测了加密离线收藏后重建页面、跨来源搜索、超长正文命中、操作确认隔离、30,000 条历史后追加 440 条、跨 4 MiB 工具输出续读、同大小同时间的来源变更、回执丢失时切换会话、首页 304 后正文补读、页面快速重建和 Windows 进程重新配对。
+- **还需真机确认**：首次配对、Android Keystore 实际写入与进程回收、软键盘和系统栏、长文快速滚动帧率，以及 Tailscale 在 Wi-Fi / 蜂窝网络间切换。验证电脑交接、草稿恢复、手机发起的真实 Codex 轮次和 Antigravity 下一次调用，最后核对 DSH Web 或第三方客户端交接。未使用私人会话或真实模型做验收。
 
 源码构建：Windows、Python 3.10+、Go 1.25+、Git、JDK 17、Android SDK 35、Build Tools 35.0.0。Go 首次构建需要 go.sum 锁定的 klauspost/compress 依赖（Zstandard 解码）及 akavel/rsrc v0.10.2（Windows 图标）。安装 Go、Git 后，在 Windows x64 上设置 JAVA_HOME 和 ANDROID_HOME，再执行：
 

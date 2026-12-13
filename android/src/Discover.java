@@ -37,8 +37,8 @@ final class Discover {
         a.scrollY.put("8:",0);a.nav(8);load(5);
     }
     JSONObject[] resolve(String id){
-        for(JSONObject[] row:a.topics())if(!row[1].optBoolean("invalid")&&Relay.id(row[1]).equals(id))return row;
-        return null;
+        JSONObject[] row=a.indexed(id);
+        return row!=null&&!row[1].optBoolean("invalid")?row:null;
     }
     JSONObject examples(){
         JSONArray list=new JSONArray();
@@ -95,10 +95,8 @@ final class Discover {
         dest.addView(a.text((agent.isEmpty()?"全部来源":agent)+"  ·  "+hits.size()+" 条命中"+(skipped==0?"":"  ·  "+skipped+" 条记录不可读"),13,SUB,false));
         a.gap(dest,17);
         Rich rich=new Rich(a,15,LIME,true,query);
-        HashMap<String,JSONObject[]> index=new HashMap<>();
-        for(JSONObject[] row:a.topics())if(!row[1].optBoolean("invalid"))index.put(Relay.id(row[1]),row);
         for(JSONObject hit:hits){
-            JSONObject[] row=index.get(hit.optString("identity"));if(row==null)continue;
+            JSONObject[] row=resolve(hit.optString("identity"));if(row==null)continue;
             JSONObject t=row[1];
             LinearLayout card=a.panel(),head=a.row();
             head.addView(a.icon(Marks.icon(t.optString("agent")),SUB),a.dp(23),a.dp(23));a.space(head,8);

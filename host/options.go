@@ -120,7 +120,7 @@ func modelParams(provider, cursor string) object {
 	return q
 }
 func hello() object {
-	return object{"clientInfo": object{"name": "alice_is_watching", "title": "AliceIsWatching", "version": "1.1"}}
+	return object{"clientInfo": object{"name": "alice_is_watching", "title": "AliceIsWatching", "version": "1.2"}}
 }
 
 var discovering = make(chan struct{}, 1)

@@ -106,7 +106,7 @@ final class HarnessBoard {
                 ui.choice(box,"file",name,turn,()->{d.dismiss();append("请核对"+turn+"的交付物「"+name+"」：");});
                 if(!desc.isEmpty())small(box,desc);ui.rule(box);
             }
-            ui.choice(box,"files","浏览项目已跟踪文件","",()->{d.dismiss();ui.files();});
+            if(!r.history())ui.choice(box,"files","浏览项目已跟踪文件","",()->{d.dismiss();ui.files();});
         }else{
             small(box,"点轮次回到原提问。用量为已记录步骤的输入 / 输出 token。");
             for(int i=items.length()-1;i>=0;i--){

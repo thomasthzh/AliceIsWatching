@@ -87,7 +87,7 @@ final class Link {
             JSONObject obj=new JSONObject(data.toString("UTF-8"));
             if(status==409&&path.startsWith("follow?")&&obj.has("error"))throw new Declined(obj.optString("error"));
             if(status!=200)throw new IOException(obj.optString("error","连接未完成"));
-            if(path.equals("home"))obj.put("_tag",h.getHeaderField("ETag"));
+            if(path.equals("home")||path.startsWith("home?"))obj.put("_tag",h.getHeaderField("ETag"));
             return obj;
         }finally{h.disconnect();}
     }

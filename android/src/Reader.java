@@ -145,6 +145,7 @@ final class Reader {
     JSONObject requestedAnchor;
     long retryAt;
     int tries;
+    boolean history(){return !local&&a.topic().optBoolean("history");}
     boolean canResume(){return a.demo()||a.home.optBoolean("continuity");}
     String path(String endpoint){return endpoint+"?key="+Uri.encode(key)+"&identity="+Uri.encode(id);}
     void snapshot(){
@@ -272,7 +273,7 @@ final class Reader {
             ((Timeline)feed).place(pos,y);return;
         }
         ui.compose();commands=new Commands(this);rail();syncControls();if(composer.length()>0)commands.changed();
-        if(cd)((Studio.Codex)ui).load(false);
+        if(cd&&!history())((Studio.Codex)ui).load(false);
         Cache s=a.recent.remove(id);Position p=a.saved.get(id);
         JSONObject handoff=a.relay.desktop;a.relay.desktop=null;
         if(handoff!=null&&id.equals(handoff.optString("identity"))){requestedAnchor=handoff;load("restore");return;}
@@ -424,7 +425,8 @@ final class Reader {
                     int target=Math.max(0,current+rows.size()-oldRows);
                     if(anchor>=0)for(int k=0;k<rows.size();k++)if(rows.get(k).optLong("id")==anchor){target=k+1;break;}
                     ((Timeline)feed).place(target,top);
-                }else if(update)goEnd();
+                }else if(items.isEmpty())feed.setSelection(0);
+                else if(update)goEnd();
                 else ((Timeline)feed).place(Math.max(0,turnStart+1),0);
             }
             if(busy){busy=false;incoming();}
@@ -600,7 +602,10 @@ final class Reader {
         int offlineIndex=ops.size();ops.add("保存本页供离线阅读");
         int saved=ops.size();
         if(!unsent.isEmpty())ops.add("取回上次未确认的原文");
-        new AlertDialog.Builder(a).setTitle(a.proj().optString("name")+"  /  "+agent).setItems(ops.toArray(new String[0]),(d,i)->{
+        boolean readOnly=history();
+        if(readOnly)ops.remove(0);
+        new AlertDialog.Builder(a).setTitle(a.proj().optString("name")+"  /  "+agent).setItems(ops.toArray(new String[0]),(d,index)->{
+            int i=index+(readOnly?1:0);
             if(i==0){save(true);a.fromThread=true;a.query="";a.changedOnly=false;a.nav(5);}
             if(i==1)original();
             if(i==2)a.goApp("com.carriez.flutter_hbb",null);

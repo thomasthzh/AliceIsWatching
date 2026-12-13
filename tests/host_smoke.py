@@ -1,5 +1,5 @@
 """Smoke test against the actual Windows console build. No access to any existing project."""
-import os, uuid, json, re, subprocess, sys, time, tempfile, http.client
+import shutil, os, uuid, json, re, subprocess, sys, time, tempfile, http.client
 from pathlib import Path
 
 def req(path, method="GET", obj=None, auth="", etag="", expected=200):
@@ -137,4 +137,69 @@ def run(exe):
             p.stdin.write(b"q\n");p.stdin.flush()
         assert p.wait(timeout=8)==0
     print("PASS: local listener exited")
-if __name__=="__main__":run(Path(sys.argv[1]).resolve())
+def automatic(exe):
+    root=Path(tempfile.mkdtemp(prefix="alice-auto-",dir=Path.cwd()))
+    host=root/exe.name
+    shutil.copyfile(exe,host)
+    env=dict(os.environ,HOME=str(root),USERPROFILE=str(root),LOCALAPPDATA=str(root),
+             CODEX_HOME=str(root/"custom"),DSH_HOME=str(root/"harness"))
+    log=root/".codex/sessions/2026/12/14/rollout-first.jsonl"
+    ag=root/".gemini/antigravity/brain"/str(uuid.uuid4())/".system_generated/logs/transcript.jsonl"
+    ds=root/"harness/sessions/bucket/example/session.v4.jsonl"
+    def record(path,*entries):
+        path.parent.mkdir(exist_ok=True,parents=True)
+        with path.open("a",encoding="utf8") as f:
+            for item in entries:f.write(json.dumps(item)+"\n")
+    def msg(text):return dict(type="event_msg",payload=dict(type="user_message",message=text))
+    record(log,dict(type="session_meta",payload=dict(id=str(uuid.uuid4()),cwd=str(root))),msg("自动发现"))
+    record(ag,dict(source="MODEL",type="PLANNER_RESPONSE",status="DONE",content="成果"))
+    record(ds,dict(type="session",version=4,cwd=str(root)),dict(type="user/message",data=dict(
+        role="user",source=dict(kind="user"),content=[dict(type="text",text="交付物")])))
+    result=subprocess.check_output([str(host),"--inventory"],cwd=root,env=env,timeout=6).decode("utf8")
+    assert "合计 3 条" in result and "自动发现\n" not in result and "配对码" not in result,result
+    p=subprocess.Popen([str(host)],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,cwd=root,env=env)
+    try:
+        code=read_code(p)
+        req("home",expected=401)
+        auth=req("pair","POST",{"code":code})[0]["token"]
+        def wait(route,count):
+            end=time.monotonic()+14
+            while time.monotonic()<end:
+                obj=req(route,auth=auth)[0]
+                assert obj["projects"]==[]
+                batch=obj["library"]
+                if not batch["loading"] and len(batch["rows"])==count:return batch
+                time.sleep(.08)
+            raise AssertionError("automatic discovery did not converge")
+        def after(batch):return "home?library="+batch["epoch"]+"&cursor="+str(batch["cursor"])
+        first=wait("home",3)
+        assert first["reset"] and first["counts"]==dict(Codex=1,Antigravity=1,DSH=1)
+        for r in first["rows"]:
+            t=r["thread"];key="?key="+t["key"]+"&identity="+t["identity"]
+            assert t["history"] and t["mode"]=="open"
+            assert req("page"+key,auth=auth)[0]["list"][0]["text"]==dict(Codex="自动发现",Antigravity="成果",DSH="交付物")[t["agent"]]
+            req("files"+key,auth=auth,expected=403)
+            req("follow"+key,"POST",{},auth,expected=403)
+            if t["agent"]=="Codex":identity=t["identity"]
+        idle,tag=req(after(first),auth=auth)
+        assert not idle["library"]["rows"]
+        req(after(first),auth=auth,etag=tag,expected=304)
+        record(root/"custom/archived_sessions/rollout-next.jsonl",msg("归档新增"))
+        second=wait(after(first),1) # no button, config edit or restart
+        assert second["total"]==4 and second["rows"][0]["thread"]["title"]=="归档新增"
+        record(log,msg("追加"))
+        p.stdin.write(b"r\n");p.stdin.flush()
+        third=wait(after(second),1)
+        t=third["rows"][0]["thread"]
+        assert t["identity"]==identity and t["title"]=="追加"
+        assert not (root/"projects.json").exists()
+        print("PASS: EXE / no arguments or config / pairing / 3 auto providers / read / idle 304 / new archive via timer / R append / stable identity")
+    finally:
+        if p.poll() is None:
+            p.stdin.write(b"q\n");p.stdin.flush()
+        assert p.wait(timeout=8)==0
+
+if __name__=="__main__":
+    exe=Path(sys.argv[1]).resolve()
+    automatic(exe)
+    run(exe)

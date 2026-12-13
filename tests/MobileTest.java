@@ -85,6 +85,74 @@ public class MobileTest {
     }
     mini.recycle();b.recycle();
   }
+  static JSONObject autoRow(int i){
+    String agent=new String[]{"Codex","Antigravity","DSH"}[i%3];
+    JSONObject thread=Sample.json("key","a-"+i,"identity","session-"+i,"history",true,"title",Sample.titles[i%6],
+        "agent",agent,"hint",Sample.outputs[i%6],"rev","s","mode","open","stamp",System.currentTimeMillis()-i*60000L);
+    return Sample.json("group","g-"+(i%127),"name",Sample.names[i%3],"thread",thread);
+  }
+  static JSONObject batch(String epoch,int cursor,boolean more,JSONArray changes){
+    return Sample.json("projects",new JSONArray(),"search",true,"continuity",true,"library",
+        Sample.json("epoch",epoch,"cursor",cursor,"more",more,"total",2025,"rows",changes));
+  }
+  public static class AutoHost extends Main {
+    int polls,pages;
+    @Override void request(String path,JSONObject body,Answer reply){
+      if(path.equals("home")){
+        if(++polls==1){
+          assertEquals("home?library=desk&cursor=1",library.path());
+          reply.done(batch("desk",3,false,new JSONArray().put(autoRow(1)).put(autoRow(2))),null);
+        }else reply.done(null,null);
+      }else if(path.startsWith("page?")){
+        assertTrue(path.contains("identity=session-0"));
+        if(++pages==1)reply.done(Sample.json("rev","s","list",new JSONArray(),"before",178,"more",true),null);
+        else{
+          assertTrue(path.contains("&before=178"));reply.done(Sample.page("d0",-1),null);
+        }
+      }else fail(path);
+    }
+  }
+  @Test public void autoLibrary() throws Exception{
+    try(ActivityController<AutoHost> ctrl=Robolectric.buildActivity(AutoHost.class)){
+      AutoHost host=ctrl.create().start().resume().get();a=host;
+      a.api.base="https://fixture.invalid";
+      a.pocket=new Pocket(a.getSharedPreferences("library-"+UUID.randomUUID(),0),new javax.crypto.spec.SecretKeySpec(new byte[32],"AES"),"test");
+      a.received(batch("desk",1,true,new JSONArray().put(autoRow(0))));
+      assertEquals(1,a.filtered.size());assertNotNull(find(a.root,"正在同步"));
+      Shadows.shadowOf(Looper.getMainLooper()).idleFor(80,java.util.concurrent.TimeUnit.MILLISECONDS);
+      assertEquals(1,host.polls);assertEquals(3,a.filtered.size());
+      for(int i=3;i<2025;i+=192){
+        JSONArray rows=new JSONArray();
+        for(int n=i;n<Math.min(2025,i+192);n++)rows.put(autoRow(n));
+        a.received(batch("desk",Math.min(2025,i+192),i+192<2025,rows));
+      }
+      assertEquals(2025,a.filtered.size());assertEquals(127,a.projects().length());
+      assertEquals("home?library=desk&cursor=2025",a.library.path());
+      assertEquals("session-0",Relay.id(a.filtered.get(0)[1]));
+      draw("library");draw("library-small",340,688);
+      click("DSH");assertEquals(675,a.filtered.size());
+      a.sessionSearch=Sample.titles[2];a.updateInbox();assertEquals(338,a.filtered.size());
+      a.sessionSearch="";a.filter=0;a.nav(0);draw("library-projects");
+      assertNotNull(find(a.root,"更多项目"));a.project="g-0";a.nav(3);
+      assertNull(find(a.root,"文件与改动"));assertNull(find(a.root,"询问 Codex"));
+      JSONObject[] target=a.discover.resolve("session-0");assertNotNull(target);a.openChat(target[0],target[1]);
+      Reader r=a.reader;assertTrue(r.history());assertTrue(r.more);r.prev.performClick();assertFalse(r.items.isEmpty());
+      r.composer.setText("/");r.commands.changed();
+      for(Commands.Entry item:r.commands.all)assertFalse(Arrays.asList("/files","/diff","/mention").contains(item.key));
+      r.commands.close();r.composer.setText("手机草稿");draw("library-codex",340,688);
+      a.received(null);assertSame(r,a.reader);
+      a.received(batch("desk",2026,false,new JSONArray().put(autoRow(1))));
+      assertSame(r,a.reader);assertEquals(2025,a.topics().size());assertEquals(2,host.pages);
+      a.received(batch("desk",2027,false,new JSONArray().put(Sample.json("gone","a-0"))));
+      assertNull(a.reader);assertNull(a.discover.resolve("session-0"));assertEquals(2024,a.filtered.size());
+      assertEquals("手机草稿",a.pocket.draft("session-0"));
+      a.received(batch("other",1,false,new JSONArray().put(autoRow(5))));
+      assertEquals(1,a.filtered.size());assertNull(a.discover.resolve("session-1"));
+      a.received(batch("other",0,false,new JSONArray()).put("library",Sample.json("epoch","other","rows",new JSONArray(),"reset",true)));
+      assertEquals(0,a.filtered.size());assertNotNull(find(a.root,"等待本机"));
+      a.library.clear();assertEquals("home",a.library.path());
+    }
+  }
   @Test public void commandDispatch()throws Exception{
     try(ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
       board=Bitmap.createBitmap(1300,876,Bitmap.Config.ARGB_8888);board.eraseColor(0xff292a34);

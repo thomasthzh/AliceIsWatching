@@ -33,10 +33,10 @@ final class Commands {
                 add("permissions","权限与审批",c.picker::permissions);
                 add("speed","标准 · Fast · 可用加速",()->c.picker.open("speed"));
             }
-            add("diff","查看暂存与未暂存更改",c::changes);
+            if(!r.history())add("diff","查看暂存与未暂存更改",c::changes);
             add("status","线程、已选档位与计划",c.picker::status);
             add("resume","切换项目内会话",r::switcher);
-            add("mention","引用项目文件路径",()->insert("@"));
+            if(!r.history())add("mention","引用项目文件路径",()->insert("@"));
         }else if(ui instanceof Studio.GravityApp){
             Studio.GravityApp g=(Studio.GravityApp)ui;
             if(g.has("task.md"))add("tasks","查看待办与进度",g::tasks);
@@ -54,7 +54,7 @@ final class Commands {
             add("trace","已加载的消息与工具轨迹",h::timeline);
             add("web","进入 DSH Web 或第三方客户端",h::handoff);
         }
-        add("files","浏览项目文件",ui::files);
+        if(!r.history())add("files","浏览项目文件",ui::files);
         add("find","在当前会话中查找",r::find);
         r.composer.setOnKeyListener((v,key,e)->{
             if(!visible())return false;
@@ -102,6 +102,7 @@ final class Commands {
             }
         }
         if(!hits.isEmpty())paint();
+        if(r.history())return;
         final int stamp=generation;
         Main.Answer cb=(res,err)->{
             if(!r.alive()||stamp!=generation||err!=null||res==null)return;

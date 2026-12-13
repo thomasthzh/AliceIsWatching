@@ -67,17 +67,18 @@ final class Relay {
     void mount(){
         host=a.pad(a.col(),20,0);a.root.addView(host,W,H);signature="";
     }
-    void update(List<JSONObject[]> topics){
+    void update(){
         if(host==null||a.screen!=1)return;
         ArrayList<JSONObject[]> worklist=new ArrayList<>();
-        JSONObject[] jump=null,previous=null;
         JSONObject mark=a.home.optJSONObject("handoff");
-        for(JSONObject[] z:topics){
+        JSONObject[] jump=mark!=null&&!mark.optString("created").equals(a.pocket.seenHandoff)?a.indexed(mark.optString("identity")):null;
+        JSONObject[] previous=a.indexed(a.pocket.last);
+        if(jump!=null&&jump[1].optBoolean("invalid"))jump=null;
+        if(previous!=null&&previous[1].optBoolean("invalid"))previous=null;
+        for(JSONObject[] z:a.interactive){
             JSONObject t=z[1];
             if(t.optBoolean("invalid"))continue;
             if(rank(t)<9)worklist.add(z);
-            if(mark!=null&&mark.optString("identity").equals(id(t))&&!mark.optString("created").equals(a.pocket.seenHandoff))jump=z;
-            if(id(t).equals(a.pocket.last))previous=z;
         }
         Collections.sort(worklist,(x,y)->{
             int rank=Integer.compare(rank(x[1]),rank(y[1]));if(rank!=0)return rank;

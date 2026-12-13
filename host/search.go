@@ -40,7 +40,7 @@ func (h *Host) search(ctx context.Context, req SearchRequest) (object, error) {
 		l Log
 	}
 	var all []target
-	for _, p := range h.projects {
+	for _, p := range h.allProjects() {
 		for _, l := range p.logs {
 			if req.Agent == "" || req.Agent == l.agent {
 				all = append(all, target{p, l})
@@ -49,6 +49,15 @@ func (h *Host) search(ctx context.Context, req SearchRequest) (object, error) {
 	}
 	results := []object{}
 	i, before := req.Slot, req.Before
+	if req.Identity != "" && h.lib != nil && (i >= len(all) || req.Identity != all[i].p.identity(all[i].l)) {
+		i = len(all) + 1
+		for k, x := range all {
+			if x.p.identity(x.l) == req.Identity {
+				i = k
+				break
+			}
+		}
+	}
 	if i > len(all) || (before != 0 && (i == len(all) || req.Identity != all[i].p.identity(all[i].l))) {
 		return nil, errors.New("会话顺序已变，请重新搜索")
 	}

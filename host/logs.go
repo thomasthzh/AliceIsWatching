@@ -263,6 +263,9 @@ func (t Log) readPage(before int64, limit int, full bool) (Page, error) {
 	}
 	floor := max(0, before-maxScan)
 	pos := before
+	// An empty scan window may start inside the only visible JSONL row.
+	// Page back to its terminating newline, not a truncated fragment.
+	boundary := before
 	var suffix []byte
 	buf := make([]byte, chunkSize)
 	for pos > floor {
@@ -282,6 +285,9 @@ func (t Log) readPage(before int64, limit int, full bool) (Page, error) {
 				break
 			}
 			start := idx + 1
+			if idx >= 0 {
+				boundary = pos + int64(start)
+			}
 			off := pos + int64(start)
 			raw := part[start:end]
 			if len(suffix) > 0 {
@@ -310,6 +316,9 @@ done:
 		out.Before = out.List[len(out.List)-1].ID
 	} else if floor > 0 {
 		out.Before = floor
+		if boundary < before && boundary-floor <= 1<<20 {
+			out.Before = boundary
+		}
 	}
 	for a, b := 0, len(out.List)-1; a < b; a, b = a+1, b-1 {
 		out.List[a], out.List[b] = out.List[b], out.List[a]

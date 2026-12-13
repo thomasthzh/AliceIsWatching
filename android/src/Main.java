@@ -130,6 +130,11 @@ public class Main extends Activity {
     Map<String,Reader.Position> saved=new HashMap<>();
     LinkedHashMap<String,Reader.Cache> recent=new LinkedHashMap<>();
     Pocket pocket;
+    final Library library=new Library();
+    private JSONObject topicsHome;
+    final ArrayList<JSONObject[]> sortedTopics=new ArrayList<>(),interactive=new ArrayList<>();
+    private final Map<String,JSONObject[]> byIdentity=new HashMap<>();
+    private final Runnable nextBatch=()->{if(visible&&library.loading())refresh();};
     final Relay relay=new Relay(this);
     final Discover discover=new Discover(this);
     final Shelf shelf=new Shelf(this);
@@ -168,10 +173,14 @@ public class Main extends Activity {
     JSONArray projects(){return home.optJSONArray("projects");}
     JSONObject proj(){
         if(screen==4&&shelf.book!=null)return shelf.project();
+        JSONObject auto=library.project(project);if(auto!=null)return auto;
         JSONArray a=projects();for(int i=0;i<a.length();i++){JSONObject p=a.optJSONObject(i);if(project.equals(p.optString("key")))return p;}
         return json("threads",new JSONArray());
     }
     JSONObject topic(){
+        if(shelf.book==null){
+            JSONObject auto=library.thread(project,selected);if(auto!=null)return auto;
+        }
         JSONArray a=proj().optJSONArray("threads");for(int i=0;i<a.length();i++){JSONObject t=a.optJSONObject(i);if(selected.equals(t.optString("key")))return t;}
         return new JSONObject();
     }
@@ -189,9 +198,10 @@ public class Main extends Activity {
     void request(String path,JSONObject body,Answer cb){
         final int ver=epoch;
         String base=api.base,tk=api.token,tag=path.equals("home")?api.etag:"";
+        String route=path.equals("home")?library.path():path;
         pool.submit(()->{
             try{
-                JSONObject obj=api.fetch(base,tk,path,body,tag);
+                JSONObject obj=api.fetch(base,tk,route,body,tag);
                 main.post(()->{if(ver==epoch)cb.done(obj,null);});
             }catch(Exception ex){main.post(()->{if(ver==epoch)cb.done(ex instanceof Link.Declined?json("declined",true):null,error(ex));});}
         });
@@ -206,7 +216,7 @@ public class Main extends Activity {
                 boolean first=!offline;offline=true;lastIssue=err;showHealth();
                 if(badge!=null)badge.setText("连接中断");
                 if(screen==4&&reader!=null)reader.syncControls();
-                if(inbox!=null){if(first)updateInbox();else relay.update(topics());}if(first)toast(err);return;
+                if(inbox!=null){if(first)updateInbox();else relay.update();}if(first)toast(err);return;
             }
             elapsed=Math.max(0,SystemClock.elapsedRealtime()-began);lastSync=System.currentTimeMillis();
             received(obj);showHealth();
@@ -214,16 +224,20 @@ public class Main extends Activity {
     }
     void received(JSONObject obj){
         boolean reconnect=offline;offline=false;
-        if(badge!=null)badge.setText("●  已连接");
+        if(badge!=null){badge.setText("●  已连接");badge.setTextColor(LIME);badge.setBackground(shape(0xff193029,15));}
         String prior=topic().optString("rev");
         boolean changed=obj!=null&&obj.has("projects");
         if(changed){
-            home=obj;api.etag=obj.optString("_tag");
+            library.merge(obj);home=obj;api.etag=obj.optString("_tag");topicsHome=null;
+            main.removeCallbacks(nextBatch);
+            if(library.loading())main.postDelayed(nextBatch,library.more()?40:650);
+            if(screen==3&&project.startsWith("g-")&&library.project(project)==null){nav(0);return;}
             if(reader!=null&&shelf.book==null&&!reader.id.equals(topic().optString("identity",selected))){
                 reader.save(true);selected=project="";nav(1);toast("记录来源已变化，请重新选择");return;
             }
         }
-        for(JSONObject[] row:topics()){
+        topics();
+        for(JSONObject[] row:interactive){
             JSONObject t=row[1];String id=Relay.id(t);
             if(changed&&!pocket.posting.contains(id))pocket.updated(t);
             if(!pocket.outstanding(id))continue;
@@ -232,8 +246,9 @@ public class Main extends Activity {
             else if(!pocket.posting.contains(id))reconcile(t,false);
         }
         if(screen==1){
-            if(changed||reconnect||relay.only)updateInbox();else relay.update(topics());
+            if(changed||reconnect||relay.only)updateInbox();else relay.update();
         }else if((screen==0||screen==3)&&changed)render();
+        else if(screen==8&&changed&&!discover.hits.isEmpty())render();
         else if(reader!=null&&shelf.book==null){
             reader.syncControls();
             boolean newRev=!prior.equals(topic().optString("rev"));
@@ -326,7 +341,7 @@ public class Main extends Activity {
             LinearLayout identity=col();identity.addView(trim(text("爱丽丝在看着你",18,INK,true),1));
             gap(identity,1);TextView mark=text("AliceIsWatching",11,SUB,true);mark.setLetterSpacing(.04f);identity.addView(mark);
             stretch(l,identity);
-            badge=pill(demo()?"离线演示":offline?"连接中断":projects().length()==0?"连接中":"●  已连接",demo()?SALMON:LIME,demo()?0xff362822:0xff193029);
+            badge=pill(demo()?"离线演示":offline?"连接中断":lastSync==0&&!home.has("library")&&projects().length()==0?"连接中":"●  已连接",demo()?SALMON:LIME,demo()?0xff362822:0xff193029);
             badge.setOnClickListener(v->nav(2));l.addView(badge);root.addView(l,W,H);
         }else{
             LinearLayout l=pad(row(),9,6);Glyph back=icon("back",INK);
@@ -375,12 +390,21 @@ public class Main extends Activity {
     }
 
     ArrayList<JSONObject[]> topics(){
-        ArrayList<JSONObject[]> list=new ArrayList<>();
+        if(topicsHome==home)return sortedTopics;
+        topicsHome=home;sortedTopics.clear();interactive.clear();byIdentity.clear();
         for(int i=0;i<projects().length();i++){
             JSONObject p=projects().optJSONObject(i);JSONArray a=p.optJSONArray("threads");
-            for(int j=0;j<a.length();j++)list.add(new JSONObject[]{p,a.optJSONObject(j)});
+            for(int j=0;j<a.length();j++){
+                JSONObject[] row={p,a.optJSONObject(j)};
+                sortedTopics.add(row);byIdentity.put(Relay.id(row[1]),row);
+                if(!row[1].optBoolean("history"))interactive.add(row);
+            }
         }
-        Collections.sort(list,(a,b)->Long.compare(b[1].optLong("stamp"),a[1].optLong("stamp")));return list;
+        Collections.sort(sortedTopics,(a,b)->Long.compare(b[1].optLong("stamp"),a[1].optLong("stamp")));
+        return sortedTopics;
+    }
+    JSONObject[] indexed(String id){
+        topics();return byIdentity.get(id);
     }
     void openChat(JSONObject p,JSONObject t){
         if(t.optBoolean("invalid")){toast("电脑上的记录已变化，请重新选择记录并启动网关");return;}
@@ -406,7 +430,7 @@ public class Main extends Activity {
         content.addView(frame,W,H);gap(content,25);
         content.addView(heading("我的项目",""));gap(content,12);
         if(projects().length()==0)empty(content,offline?"暂时离线，请检查连接":"正在等待电脑同步…");
-        for(int i=0;i<projects().length();i++){
+        for(int i=0;i<Math.min(projectLimit,projects().length());i++){
             JSONObject p=projects().optJSONObject(i);JSONArray a=p.optJSONArray("threads");
             LinearLayout card=pad(row(),15,16);
             int accent=new int[]{SALMON,VIOLET,LIME}[i%3];
@@ -420,9 +444,10 @@ public class Main extends Activity {
             if("running".equals(p.optString("status")))card.addView(pill("分析中",LIME,0xff1d372e));
             else card.addView(text(""+a.length(),15,SUB,false));space(card,7);
             card.addView(icon("go",SUB),dp(18),dp(18));
-            action(card,()->{project=p.optString("key");nav(3);},CARD,17);
+            action(card,()->{project=p.optString("key");showLimit=30;nav(3);},CARD,17);
             content.addView(card,W,H);gap(content,11);
         }
+        if(projects().length()>projectLimit)content.addView(button("更多项目",false,()->{projectLimit+=24;render();}),W,H);
         if(demo()){
             gap(content,7);
             TextView t=button("配对我的 Windows 电脑",true,()->nav(2));content.addView(t,W,H);
@@ -473,22 +498,29 @@ public class Main extends Activity {
     ListView inbox;
     BaseAdapter listAdapter;
     ArrayList<JSONObject[]> filtered=new ArrayList<>();
-    TextView count,inboxHint;
+    TextView count,inboxHint,discoveryStatus;
     void updateInbox(){
         if(inbox==null)return;
         filtered.clear();String needle=sessionSearch.toLowerCase(Locale.ROOT).trim();
         ArrayList<JSONObject[]> rows=topics();
-        relay.update(rows);
-        if(relay.only)Collections.sort(rows,(x,y)->Integer.compare(relay.rank(x[1]),relay.rank(y[1])));
+        relay.update();
+        if(relay.only){
+            rows=new ArrayList<>(interactive);
+            Collections.sort(rows,(x,y)->Integer.compare(relay.rank(x[1]),relay.rank(y[1])));
+        }
         for(JSONObject[] z:rows){
             if(relay.only&&relay.rank(z[1])==9)continue;
             JSONObject t=z[1];String provider=t.optString("agent");
             if(filter>0&&!(filter==1?"Codex":filter==2?"Antigravity":"DSH").equals(provider))continue;
-            if(!(provider+" "+z[0].optString("name")+" "+t.optString("title")+" "+t.optString("hint")+" "+t.optString("ref")).toLowerCase(Locale.ROOT).contains(needle))continue;
+            if(!needle.isEmpty()&&!(provider+" "+z[0].optString("name")+" "+t.optString("title")+" "+t.optString("hint")+" "+t.optString("ref")).toLowerCase(Locale.ROOT).contains(needle))continue;
             filtered.add(z);
         }
-        if(inboxHint!=null)inboxHint.setText(offline?"暂时连不上电脑\n点这里打开离线收藏":"没有匹配的会话\n可切换来源，或在电脑添加记录。");
-        count.setText(filtered.size()+" / "+rows.size());
+        if(inboxHint!=null)inboxHint.setText(offline?"暂时连不上电脑\n点这里打开离线收藏":
+            !sessionSearch.isEmpty()||filter!=0?"没有匹配的会话，试试其他来源":
+            library.loading()?"正在读取电脑上的会话…":"等待本机 Agent 产生会话\n有新消息时会自动显示");
+        String summary=library.status();
+        discoveryStatus.setText(summary);discoveryStatus.setVisibility(summary.isEmpty()?View.GONE:View.VISIBLE);
+        count.setText(filtered.size()==topics().size()?filtered.size()+" 条":filtered.size()+" / "+topics().size());
         listAdapter.notifyDataSetChanged();
     }
     void all(){
@@ -509,10 +541,14 @@ public class Main extends Activity {
             if(i!=0)space(tabs,5);tabs.addView(t,new LinearLayout.LayoutParams(0,H,i==2?1.52f:i==0?.72f:1));
         }
         root.addView(tabs,W,H);
+        discoveryStatus=pad(text("",12,SUB,false),20,5);
+        discoveryStatus.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("电脑自动发现")
+            .setMessage(library.sources()+"\n\n当前 Windows 账户的会话会自动更新。点开会话时才加载正文。").setPositiveButton("知道了",null).show());
+        root.addView(discoveryStatus,W,H);
         relay.mount();
         FrameLayout container=new FrameLayout(this);
         inbox=new ListView(this);inbox.setDivider(null);inbox.setSelector(new ColorDrawable(0));inbox.setVerticalScrollBarEnabled(false);
-        TextView zero=pad(text("没有匹配的会话\n可切换来源，或在电脑添加记录。",15,SUB,false),24,30);
+        TextView zero=pad(text("",15,SUB,false),24,30);
         zero.setOnClickListener(v->{if(offline)nav(9);});
         inboxHint=zero;zero.setGravity(Gravity.CENTER);container.addView(zero,W,W);container.addView(inbox,W,W);inbox.setEmptyView(zero);
         listAdapter=new BaseAdapter(){
@@ -529,7 +565,7 @@ public class Main extends Activity {
         root.addView(container,new LinearLayout.LayoutParams(W,0,1));
         if(inboxAt>=0){inbox.setSelectionFromTop(inboxAt,inboxOffset);inboxAt=-1;}
     }
-    int showLimit=30;
+    int showLimit=30,projectLimit=24;
 
     void goApp(String pkg,String fallback){
         try{
@@ -544,10 +580,12 @@ public class Main extends Activity {
     }
     void projectPage(){
         JSONObject p=proj();
-        LinearLayout actions=row();
-        stretch(actions,button("文件与改动",true,()->{query="";changedOnly=false;nav(5);}));
-        space(actions,10);
-        stretch(actions,button("询问 Codex",false,()->nav(7)));content.addView(actions);
+        if(!p.optBoolean("history")){
+            LinearLayout actions=row();
+            stretch(actions,button("文件与改动",true,()->{query="";changedOnly=false;nav(5);}));
+            space(actions,10);
+            stretch(actions,button("询问 Codex",false,()->nav(7)));content.addView(actions);
+        }
         if(p.optString("preview").startsWith("https://")){
             gap(content,10);content.addView(button("浏览器打开项目预览  ↗",false,()->goApp(null,p.optString("preview"))),W,H);
         }
@@ -560,7 +598,7 @@ public class Main extends Activity {
         gap(content,23);content.addView(heading("会话记录","按更新时间"));gap(content,12);
         int shown=0;
         for(JSONObject[] r:topics())if(project.equals(r[0].optString("key"))){if(++shown>showLimit)break;topicRow(r[0],r[1],false);}
-        if(shown==0)empty(content,"这个项目未选会话文件。可在电脑端 projects.json 中追加记录路径。");
+        if(shown==0)empty(content,"暂未发现会话。");
         if(shown>showLimit)content.addView(button("显示更多",false,()->{showLimit+=30;render();}));
     }
     void review(){
@@ -603,7 +641,7 @@ public class Main extends Activity {
                 main.post(()->{
                     if(ver!=epoch||isDestroyed())return;
                     pending.dismiss();pairing=false;offline=false;lastSync=0;lastIssue="";project=selected="";
-                    home=json("projects",new JSONArray());scrollY.clear();saved.clear();recent.clear();
+                    library.clear();projectLimit=24;home=json("projects",new JSONArray());scrollY.clear();saved.clear();recent.clear();
                     if(!renew)pocket=Pocket.open(this);discover.clear();
                     relay.only=false;relay.desktop=null;filter=0;sessionSearch="";nav(1);refresh();
                 });
@@ -646,7 +684,7 @@ public class Main extends Activity {
             p.addView(button("立即同步",true,()->{api.etag="";linkStatus.setText("正在同步…");refresh();}),W,H);gap(p,10);
             p.addView(button("同一电脑重新配对 · 保留草稿",false,this::renew),W,H);gap(p,10);
             p.addView(button("解除本机配对",false,()->new AlertDialog.Builder(this).setTitle("清除手机上的配对？").setMessage("这会清除手机上的草稿、阅读位置及待核对消息。若只是重启网关，请返回选择「同一电脑重新配对」。立即撤销旧连接可在电脑按 P 并回车。").setNegativeButton("取消",null).setPositiveButton("清除",(d,i)->{
-                pocket.detach();discover.clear();api.forget();epoch++;syncing=offline=false;home=Sample.home();project=selected="";scrollY.clear();saved.clear();recent.clear();pocket=Pocket.open(this);relay.only=false;relay.desktop=null;nav(2);
+                pocket.detach();discover.clear();api.forget();library.clear();projectLimit=24;epoch++;syncing=offline=false;home=Sample.home();project=selected="";scrollY.clear();saved.clear();recent.clear();pocket=Pocket.open(this);relay.only=false;relay.desktop=null;nav(2);
             }).show()),W,H);
         }
         content.addView(p);gap(content,24);content.addView(heading("原应用入口",""));gap(content,9);
@@ -656,7 +694,7 @@ public class Main extends Activity {
             action(l,()->{if(n==2)goApp("com.carriez.flutter_hbb",null);else if(n==3)goApp("io.github.ccch1mneyyy.dsh_app",null);else original(n==0);},CARD,14);
             content.addView(l,W,H);gap(content,8);
         }
-        empty(content,"需在原应用选择电脑和会话。\nAliceIsWatching 1.1  /  Android");
+        empty(content,"需在原应用选择电脑和会话。\nAliceIsWatching 1.2  /  Android");
     }
 
     private void files(){

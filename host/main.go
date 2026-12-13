@@ -27,6 +27,8 @@ import (
 var wizard string
 
 type Host struct {
+	lib      *library
+	slots    []string
 	mark     *Bookmark
 	projects []*Project
 	mx       sync.Mutex
@@ -69,7 +71,8 @@ func (h *Host) pair(code string) string {
 	h.pin = ""
 	return h.token
 }
-func (h *Host) home() []byte {
+func (h *Host) home() []byte { return h.dashboard("", 0) }
+func (h *Host) dashboard(epoch string, after uint64) []byte {
 	h.busy.Lock()
 	defer h.busy.Unlock()
 	if h.cache == nil {
@@ -99,7 +102,17 @@ func (h *Host) home() []byte {
 		items = append(items, map[string]any{"key": p.key, "name": p.Name, "threads": threads, "preview": p.Preview, "review": p.Review, "status": p.status, "question": p.question, "result": p.result, "seq": p.seq})
 		p.mu.Unlock()
 	}
-	b, _ := json.Marshal(map[string]any{"projects": items, "handoff": link, "continuity": true, "search": true})
+	body := object{"projects": items, "handoff": link, "continuity": true, "search": true}
+	if h.lib != nil {
+		s := h.lib.current.Load()
+		body["library"] = s.delta(epoch, after)
+		if h.mark != nil && time.Now().UnixMilli()-h.mark.Created < 900000 {
+			if item := s.byKey[h.mark.Key]; item != nil && item.project != nil && item.project.identity(item.project.logs[0]) == h.mark.Identity {
+				body["handoff"] = h.mark
+			}
+		}
+	}
+	b, _ := json.Marshal(body)
 	return b
 }
 func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -153,7 +166,8 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	q := r.URL.Query()
 	if r.URL.Path == "/v1/home" {
-		b := h.home()
+		after, _ := strconv.ParseUint(q.Get("cursor"), 10, 64)
+		b := h.dashboard(q.Get("library"), after)
 		etag := fmt.Sprintf("\"%x\"", sha256.Sum256(b))
 		w.Header().Set("ETag", etag)
 		if etag == r.Header.Get("If-None-Match") {
@@ -163,7 +177,27 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.Write(b)
 		return
 	}
-	for _, p := range h.projects {
+	projects := h.projects
+	if h.lib != nil && strings.HasPrefix(q.Get("key"), "a-") {
+		switch r.URL.Path {
+		case "/v1/page", "/v1/message", "/v1/artifact", "/v1/harness":
+		default:
+			fail(403, "自动发现的会话只开放历史阅读")
+			return
+		}
+		entry := h.lib.current.Load().byKey[q.Get("key")]
+		if entry == nil || entry.project == nil {
+			fail(404, "记录已变化，正在同步")
+			return
+		}
+		p := entry.project
+		if r.Method != "GET" || q.Get("identity") != p.identity(p.logs[0]) {
+			fail(409, "会话已变化，请刷新")
+			return
+		}
+		projects = []*Project{p}
+	}
+	for _, p := range projects {
 		if r.Method == "GET" && (r.URL.Path == "/v1/models" || r.URL.Path == "/v1/harness") {
 			for _, l := range p.logs {
 				if l.key != q.Get("key") {
@@ -205,7 +239,12 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					return
 				}
 				if !l.valid() {
-					fail(409, "记录已替换，请在电脑上重新选择")
+					if h.lib != nil && strings.HasPrefix(l.key, "a-") {
+						h.lib.retry(l.key)
+						fail(409, "会话已变化，正在重新发现")
+					} else {
+						fail(409, "记录已替换，请在电脑上重新选择")
+					}
 					return
 				}
 			}
@@ -361,11 +400,11 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	fail(404, "项目或会话没有在电脑上选中")
+	fail(404, "会话已变化或此项目只开放历史阅读")
 }
 func readProjects(path string) ([]*Project, error) {
 	b, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
+	if os.IsNotExist(err) && len(os.Args) == 2 && os.Args[1] == "--configure" {
 		c := exec.Command("powershell.exe", "-NoProfile", "-STA", "-Command", wizard)
 		c.Stderr = os.Stderr
 		b, err = c.Output()
@@ -417,14 +456,41 @@ func readProjects(path string) ([]*Project, error) {
 func run() error {
 	ex, _ := os.Executable()
 	path := filepath.Join(filepath.Dir(ex), "projects.json")
-	if len(os.Args) == 2 {
-		path = os.Args[1]
+	loc := localRoots()
+	auto := true
+	explicit := false
+	if len(os.Args) > 2 {
+		return errors.New("用法：AliceIsWatchingHost.exe [--inventory | --configure | 配置路径]")
 	}
-	ps, e := readProjects(path)
-	if e != nil {
-		return e
+	if len(os.Args) == 2 {
+		switch os.Args[1] {
+		case "--inventory":
+			discover(loc, nil).print()
+			return nil
+		case "--configure":
+			explicit = true
+		default:
+			path = os.Args[1]
+			auto = false
+			explicit = true
+		}
+	}
+	var ps []*Project
+	if _, e := os.Stat(path); explicit || !os.IsNotExist(e) {
+		var err error
+		ps, err = readProjects(path)
+		if err != nil {
+			if explicit {
+				return err
+			}
+			fmt.Println("可选配置不可用，只自动读取会话历史：", err)
+			ps = nil
+		}
 	}
 	h := &Host{projects: ps}
+	if auto {
+		h.lib = newLibrary()
+	}
 	for _, p := range ps {
 		if p.AntigravityHook {
 			hook, e := h.hookServer()
@@ -447,7 +513,7 @@ func run() error {
 		return errors.New("47821 端口被占用。请确认爱丽丝在看着你是否已在运行")
 	}
 	defer ln.Close()
-	fmt.Printf("\n爱丽丝在看着你  /  AliceIsWatching 1.1      本机网关  ·  %d 个项目\n", len(ps))
+	fmt.Println("\n爱丽丝在看着你  /  AliceIsWatching 1.2      本机网关")
 	for _, p := range ps {
 		fmt.Printf("  %s   %d 条会话   Codex 只读提问: %t\n", p.Name, len(p.logs), p.Review)
 	}
@@ -456,7 +522,16 @@ func run() error {
 		p := h.rotate()
 		fmt.Printf("\n一次性配对码  %s %s %s  ·  有效 10 分钟\nP 回车重新配对并使旧设备失效  /  Q 回车退出\nH 回车查看会话编号，H 1 把第 1 条会话的最近一问交给手机，H 1 2 交接倒数第二问，H 0 取消\n", p[:4], p[4:8], p[8:])
 	}
+	if auto {
+		fmt.Println("已开启自动发现 · 当前 Windows 账户的 Codex / Antigravity / DeepSeek Harness 历史。配对手机可读全部已发现会话，不自动开放文件或执行。")
+	}
 	printPin()
+	stop := make(chan struct{})
+	defer close(stop)
+	if auto {
+		fmt.Println("正在发现会话，无需选择文件夹。自动刷新中，输入 R 回车立即重扫。")
+		go h.scanLoop(loc, stop)
+	}
 	srv := &http.Server{Handler: h, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 32 * time.Second, IdleTimeout: 75 * time.Second, MaxHeaderBytes: 8192}
 	go func() {
 		s := bufio.NewScanner(os.Stdin)
@@ -480,6 +555,14 @@ func run() error {
 				return
 			case "p":
 				printPin()
+			case "r":
+				if h.lib != nil {
+					select {
+					case h.lib.wake <- struct{}{}:
+					default:
+					}
+					fmt.Println("已请求重新扫描")
+				}
 			}
 		}
 	}()

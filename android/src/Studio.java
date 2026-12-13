@@ -168,7 +168,8 @@ abstract class Studio {
         Codex(Reader r){super(r,0xff181818,0xfff1f1f1,0xffababab,0xff242424,0xff414141,0xff303030,0xffe7e7e7);}
         void header(){
             LinearLayout bar=top();heading(bar,topic(),project()+"   /   Codex");
-            bar.addView(icon("split","审查更改",ink,this::changes));menu(bar);
+            if(!r.history())bar.addView(icon("split","审查更改",ink,this::changes));
+            menu(bar);
             rule(a.root);
         }
         void activity(LinearLayout card,JSONObject item,boolean open,Runnable toggle){
@@ -185,8 +186,8 @@ abstract class Studio {
         }
         void options(){
             LinearLayout v=a.col();Dialog d=sheet("当前项目",v);
-            choice(v,"files","文件与改动","",()->{d.dismiss();files();});
-            choice(v,"split","审查工作区","",()->{d.dismiss();changes();});
+            if(!r.history())choice(v,"files","文件与改动","",()->{d.dismiss();files();});
+            if(!r.history())choice(v,"split","审查工作区","",()->{d.dismiss();changes();});
             choice(v,"book","提问目录","",()->{d.dismiss();r.outline();});
             choice(v,"book","阅读工具","",()->{d.dismiss();shelf();});
             if(picker.enabled()){
@@ -197,6 +198,7 @@ abstract class Studio {
             choice(v,"cd","线程状态","",()->{d.dismiss();picker.status();});
         }
         void footer(LinearLayout card){
+            if(r.history())return;
             review=a.pad(a.col(),13,7);review.setBackground(outline(panel,15));
             card.addView(review,W,H);refreshReview();
         }
@@ -238,7 +240,7 @@ abstract class Studio {
                     if(section.optInt("count")>rows.length())list.addView(a.text("仅列出前 200 项",13,muted,false));
                     rule(list);
                 }
-                choice(list,"files","浏览项目文件","",()->{d.dismiss();files();});
+                if(!r.history())choice(list,"files","浏览项目文件","",()->{d.dismiss();files();});
             };
             if(a.demo())cb.done(Sample.changes(),null);else a.request("changes?key="+a.project,null,cb);
         }
@@ -367,8 +369,8 @@ abstract class Studio {
         }
         void overview(){
             LinearLayout list=a.col();Dialog d=sheet("总览",list);
-            choice(list,"split","审查改动","Git",()->{d.dismiss();r.save(true);a.fromThread=true;a.query="";a.changedOnly=true;a.nav(5);});
-            choice(list,"files","浏览项目文件","",()->{d.dismiss();files();});
+            if(!r.history())choice(list,"split","审查改动","Git",()->{d.dismiss();r.save(true);a.fromThread=true;a.query="";a.changedOnly=true;a.nav(5);});
+            if(!r.history())choice(list,"files","浏览项目文件","",()->{d.dismiss();files();});
             choice(list,"work","切换项目会话",project(),()->{d.dismiss();r.switcher();});
             choice(list,"link","在 Antigravity 中打开","",()->{d.dismiss();r.original();});
             rule(list);
@@ -404,7 +406,8 @@ abstract class Studio {
             LinearLayout line=inputBox(23);
             line.addView(icon("book","阅读工具",accent,this::shelf));a.space(line,6);
             line.addView(slash());context(line);model.setOnClickListener(v->board.open("turns"));
-            line.addView(icon("files","项目文件",muted,this::files));send(line,accent,Color.WHITE);
+            if(!r.history())line.addView(icon("files","项目文件",muted,this::files));
+            send(line,accent,Color.WHITE);
         }
         void update(String state,String label,String hint){
             super.update(state,label,"写草稿，/ 查看任务、交付物与用量");
