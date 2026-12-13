@@ -54,13 +54,20 @@ def run(exe):
         req("pair","POST",{"code":code},expected=401)
         obj,tag=req("home",auth=auth)
         assert obj["projects"][0]["name"]=="本机测试"
-        assert [t["agent"] for t in obj["projects"][0]["threads"]]==["Codex","Antigravity","DSH Go"]
+        assert [t["agent"] for t in obj["projects"][0]["threads"]]==["Codex","Antigravity","DSH"]
         assert obj["projects"][0]["threads"][2]["mode"]=="open"
         assert req("page?key=0-2",auth=auth)[0]["list"][0]["text"]=="DSH 原文"
+        dsid=obj["projects"][0]["threads"][2]["identity"]
+        req("harness?key=0-2&identity="+dsid,expected=401)
+        req("harness?key=0-2&identity=wrong",auth=auth,expected=409)
+        assert req("harness?key=0-2&identity="+dsid,auth=auth)[0]["turns"]==[]
+        req("models?key=0-2&identity="+dsid,auth=auth,expected=409)
+        req("models?key=0-0",auth=auth,expected=409)
+        print("PASS: board scoped to DSH / model discovery bound to interactive Codex thread")
         assert obj["search"]
         req("search","POST",{"query":"原文"},expected=401)
         req("search","POST",{"query":" "},auth=auth,expected=400)
-        matches=req("search","POST",{"query":"原文","agent":"DSH Go"},auth=auth)[0]["hits"]
+        matches=req("search","POST",{"query":"原文","agent":"DSH"},auth=auth)[0]["hits"]
         assert len(matches)==1 and matches[0]["key"]=="0-2"
         hit=matches[0]
         remote=req("page?key=0-2&identity="+hit["identity"]+"&at="+str(hit["offset"])+"&mark="+hit["mark"],auth=auth)[0]

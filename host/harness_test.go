@@ -53,7 +53,7 @@ func TestDSHRecords(t *testing.T) {
 				t.Fatal(e)
 			}
 			l := p.logs[0]
-			if l.agent != "DSH Go" || p.targets[l.key].Kind != "open" {
+			if l.agent != "DSH" || p.targets[l.key].Kind != "open" {
 				t.Fatal("wrong provider")
 			}
 			first, e := l.page(-1, 2)

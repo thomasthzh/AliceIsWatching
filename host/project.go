@@ -27,6 +27,8 @@ type Project struct {
 	SessionLinks    map[string]string
 	Review          bool
 	CodexMode       string
+	CodexAutoReview bool
+	DSHWeb          string
 	AntigravityHook bool
 	Artifacts       bool
 	lastHook        map[string]time.Time
@@ -65,6 +67,12 @@ func (p *Project) init(i int) error {
 		u, e := url.Parse(p.Preview)
 		if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
 			return errors.New("预览只接受 HTTPS 地址")
+		}
+	}
+	if p.DSHWeb != "" {
+		u, e := url.Parse(p.DSHWeb)
+		if e != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery {
+			return errors.New("DSHWeb 只接受不含凭据和参数的 HTTPS 入口")
 		}
 	}
 	p.key = strconv.Itoa(i)

@@ -225,10 +225,24 @@ func TestActiveAndFull(t *testing.T) {
 }
 
 func TestCodexProtocol(t *testing.T) {
-	for _, mode := range []string{"approve", "resolve", "stop", "active", "wrongPath", "wrongRoot", "network", "wrongScope", "readOnly"} {
+	for _, mode := range []string{"approve", "resolve", "stop", "active", "wrongPath", "wrongRoot", "network", "wrongScope", "readOnly", "ultra", "badSpeed", "auto", "strict", "readDowngrade", "stalePolicy"} {
 		t.Run(mode, func(t *testing.T) {
 			p, l, b := fixture(t, false)
 			target := p.targets[l.key]
+			switch mode {
+			case "ultra", "badSpeed":
+				b.Codex = &Controls{Model: "gpt-6.3-astra", Effort: "ultra", Speed: "priority"}
+				if mode == "badSpeed" {
+					b.Codex.Speed = "ultrafast"
+				}
+			case "strict", "stalePolicy":
+				b.Codex = &Controls{Approval: "strict"}
+			case "auto":
+				p.CodexAutoReview = true
+				b.Codex = &Controls{Approval: "auto"}
+			case "readDowngrade":
+				b.Codex = &Controls{Approval: "read"}
+			}
 			if mode == "readOnly" {
 				target.Scope = "read-only"
 				p.targets[l.key] = target
@@ -274,7 +288,7 @@ func TestCodexProtocol(t *testing.T) {
 			if params := get("thread/list")["params"].(map[string]any); params["currentAccountOnly"] != true || params["includedThreadIds"].([]any)[0] != target.ID {
 				t.Fatal(params)
 			}
-			thread := object{"id": target.ID, "cwd": p.Root, "path": l.path, "status": object{"type": "notLoaded"}}
+			thread := object{"modelProvider": "provider", "id": target.ID, "cwd": p.Root, "path": l.path, "status": object{"type": "notLoaded"}}
 			if mode == "active" {
 				thread["status"] = object{"type": "active"}
 			}
@@ -288,23 +302,57 @@ func TestCodexProtocol(t *testing.T) {
 			}
 			get("thread/read")
 			reply(3, object{"thread": thread})
-			if req := get("thread/resume")["params"].(map[string]any); req["excludeTurns"] != true || req["sandbox"] != target.Scope {
+			if mode == "ultra" || mode == "badSpeed" {
+				if req := get("model/list")["params"].(object); req["modelProvider"] != "provider" || req["includeHidden"] != false {
+					t.Fatal(req)
+				}
+				reply(30, object{"data": []object{}, "nextCursor": "second"})
+				if req := get("model/list")["params"].(object); req["cursor"] != "second" {
+					t.Fatal(req)
+				}
+				reply(31, object{"data": []object{{"model": "gpt-6.3-astra", "supportedReasoningEfforts": []object{{"reasoningEffort": "ultra"}}, "serviceTiers": []object{{"id": "priority", "name": "Fast"}}}}})
+				if mode == "badSpeed" {
+					reject()
+					return
+				}
+			}
+			scope, approvalPolicy, reviewer := target.Scope, "on-request", "user"
+			if mode == "readDowngrade" {
+				scope = "read-only"
+			}
+			if mode == "strict" || mode == "stalePolicy" {
+				approvalPolicy = "untrusted"
+			}
+			if mode == "auto" {
+				reviewer = "auto_review"
+			}
+			if req := get("thread/resume")["params"].(map[string]any); req["excludeTurns"] != true || req["sandbox"] != scope || req["approvalPolicy"] != approvalPolicy || req["approvalsReviewer"] != reviewer {
 				t.Fatal(req)
 			}
 			typ := "workspaceWrite"
-			if mode == "wrongScope" || mode == "readOnly" {
+			if mode == "wrongScope" || scope == "read-only" {
 				typ = "readOnly"
 			}
 			policy := object{"type": typ, "networkAccess": mode == "network"}
 			if mode == "wrongRoot" {
 				policy["writableRoots"] = []string{t.TempDir()}
 			}
-			reply(4, object{"thread": thread, "cwd": p.Root, "approvalPolicy": "on-request", "approvalsReviewer": "user", "sandbox": policy})
-			if mode == "network" || mode == "wrongRoot" || mode == "wrongScope" {
+			if mode == "stalePolicy" {
+				approvalPolicy = "on-request"
+			}
+			reply(4, object{"thread": thread, "modelProvider": "provider", "cwd": p.Root, "approvalPolicy": approvalPolicy, "approvalsReviewer": reviewer, "sandbox": policy})
+			if mode == "network" || mode == "wrongRoot" || mode == "wrongScope" || mode == "stalePolicy" {
 				reject()
 				return
 			}
-			get("turn/start")
+			start := get("turn/start")["params"].(object)
+			if mode == "ultra" {
+				if start["effort"] != "ultra" || start["model"] != "gpt-6.3-astra" || start["serviceTierForTurn"] != "priority" || start["serviceTier"] != nil {
+					t.Fatal(start)
+				}
+			} else if start["effort"] != nil || start["model"] != nil || start["serviceTierForTurn"] != nil {
+				t.Fatal("overrode defaults", start)
+			}
 			reply(5, object{"turn": object{"id": "current"}})
 			put(object{"method": "turn/plan/updated", "params": object{"threadId": target.ID, "turnId": "current", "plan": []object{{"step": "核对排版", "status": "inProgress"}}}})
 			wait := func(state string) string {
@@ -343,7 +391,7 @@ func TestCodexProtocol(t *testing.T) {
 				approval("writeStdin", 71)
 				decision("decline")
 				approval("command", 72)
-				if mode == "readOnly" {
+				if scope == "read-only" || mode == "auto" {
 					decision("decline")
 				} else {
 					req := wait("approval")

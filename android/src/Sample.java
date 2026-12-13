@@ -21,10 +21,10 @@ final class Sample{
                 b.put(json("key","d"+j,"title",titles[j],"hint",outputs[j],"agent",j==1||j==2?"Antigravity":"Codex","stamp",System.currentTimeMillis()-new long[]{120000,1260000,3600000,7600000,14200000}[j],"rev","s","turn","closed","source",j==1||j==2?"Antigravity App":"Codex","mode",j==1||j==2?"queue":"resume","identity","demo"+j,"ref",new String[]{"01a26e90…be31","e9124e7b…f542","75ab3e25…1e46","01a204cb…2901","01a23d56…c812"}[j],"artifacts",j==1||j==2?new JSONArray(Arrays.asList("task.md","implementation_plan.md","walkthrough.md")):new JSONArray()));
             if(i==0){
                 try{
-                    b.getJSONObject(0).put("model","GPT-5").put("effort","高").put("scope","workspace-write");
+                    b.getJSONObject(0).put("model","gpt-6.3-astra").put("effort","high").put("controls",true).put("autoReview",true).put("scope","workspace-write");
                     b.getJSONObject(1).put("model","Gemini").put("hookAt",System.currentTimeMillis()-120000);
                 }catch(JSONException e){throw new AssertionError(e);}
-                b.put(json("key","d5","title",titles[5],"hint",outputs[5],"agent","DSH Go","stamp",System.currentTimeMillis()-1650000,"rev","s","source","DeepSeek Harness","mode","open","identity","demo5","ref","本地 37b4c9","model","DeepSeek"));
+                b.put(json("key","d5","title",titles[5],"hint",outputs[5],"agent","DSH","stamp",System.currentTimeMillis()-1650000,"rev","s","source","DeepSeek Harness","mode","open","identity","demo5","ref","本地 37b4c9","model","DeepSeek"));
             }
             if(i==1)try{
                 b.getJSONObject(1).put("work",json("state","approval","request","demo","deadline",System.currentTimeMillis()+120000,"note","示例审批","review","工作目录：Orbit 设计系统\n申请原因：核对组件测试\n\ngo test ./..."));
@@ -60,13 +60,33 @@ final class Sample{
         for(int i=0;i<slice.length();i++)if(slice.optJSONObject(i).optLong("id")>=at)out.put(slice.optJSONObject(i));
         return json("list",out,"before",at,"more",at>0,"later",end<96,"rev","s");
     }
+    static JSONObject catalog(){
+        JSONArray models=new JSONArray();
+        for(String id:new String[]{"gpt-6.3-astra","gpt-6.2-sol","gpt-6-luna"}){
+            JSONArray levels=new JSONArray(Arrays.asList("low","medium","high","xhigh","max"));
+            if(!id.endsWith("luna"))levels.put("ultra");
+            if(id.equals("gpt-6.3-astra"))levels.put("persistent");
+            JSONArray tiers=new JSONArray().put(json("id","priority","name","Fast"));
+            if(id.endsWith("sol"))tiers.put(json("id","ultrafast","name","Ultrafast"));
+            models.put(json("name",CodexPicker.shortModel(id),"model",id,"efforts",levels,"default",id.endsWith("sol")?"low":"medium","speeds",tiers));
+        }
+        return json("models",models);
+    }
+    static JSONObject board(){
+        return json("rev","s","title",titles[5],"hasTodos",true,
+            "todos",new JSONArray().put(json("content","核对滚动位置与加载逻辑","status","completed"))
+                .put(json("content","长图加载时的滚动帧率","status","in_progress"))
+                .put(json("content","弱网恢复后的首屏耗时","status","pending")),
+            "files",new JSONArray().put(json("name","performance.md","turn",46,"description","长文与弱网性能检查记录")),
+            "turns",new JSONArray().put(json("turn",46,"offset",92,"mark","d5-92","title","汇总阅读器性能检查结果","steps",3,"calls",2,"errors",0,"metered",true,"input",1540,"output",385,"status","completed")));
+    }
     static JSONObject changes(){
         JSONArray files=new JSONArray().put(json("name","app/Reader.java","plus",1,"minus",1)).put(json("name","app/Theme.java","plus",1,"minus",1));
         return json("branch","main","unstaged",json("files",files,"plus",2,"minus",2,"count",2),
             "staged",json("files",new JSONArray(),"plus",0,"minus",0,"count",0));
     }
     static String artifact(String file){
-        if("task.md".equals(file))return "## 同步任务\n- [x] 落盘阅读位置\n- [x] 离线重试\n- [ ] 双设备冲突时提示选择";
+        if("task.md".equals(file))return "## 同步任务\n- [x] 落盘阅读位置\n- [x] 离线重试\n- [/] 双设备冲突时提示选择\n- [ ] 断网重试与回放";
         if("implementation_plan.md".equals(file))return "## 实施计划\n1. 先把章节编号、锚点和偏移量写入本地数据库。\n2. 排队发送进度，成功后才标记为已同步。\n3. 保留在其他设备上的上一次阅读快照。";
         return "## 验收记录\n**已完成**：离线阅读和重新打开。\n\n**待验证**：两台设备同时上线。";
     }

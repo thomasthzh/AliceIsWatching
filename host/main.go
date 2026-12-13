@@ -164,6 +164,33 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, p := range h.projects {
+		if r.Method == "GET" && (r.URL.Path == "/v1/models" || r.URL.Path == "/v1/harness") {
+			for _, l := range p.logs {
+				if l.key != q.Get("key") {
+					continue
+				}
+				if p.identity(l) != q.Get("identity") || !l.valid() {
+					fail(409, "记录已变，请重新选择")
+					return
+				}
+				if r.URL.Path == "/v1/models" {
+					items, e := catalog(r.Context(), p, l)
+					if e != nil {
+						fail(409, e.Error())
+						return
+					}
+					send(object{"models": items})
+					return
+				}
+				report, e := l.harness()
+				if e != nil {
+					fail(409, "DSH 记录不可读，请刷新")
+					return
+				}
+				send(report)
+				return
+			}
+		}
 		if r.URL.Path == "/v1/message" || r.URL.Path == "/v1/page" || r.URL.Path == "/v1/artifact" || r.URL.Path == "/v1/receipt" {
 			for _, l := range p.logs {
 				if l.key != q.Get("key") {
@@ -420,7 +447,7 @@ func run() error {
 		return errors.New("47821 端口被占用。请确认爱丽丝在看着你是否已在运行")
 	}
 	defer ln.Close()
-	fmt.Printf("\n爱丽丝在看着你  /  AliceIsWatching 1.0      本机网关  ·  %d 个项目\n", len(ps))
+	fmt.Printf("\n爱丽丝在看着你  /  AliceIsWatching 1.1      本机网关  ·  %d 个项目\n", len(ps))
 	for _, p := range ps {
 		fmt.Printf("  %s   %d 条会话   Codex 只读提问: %t\n", p.Name, len(p.logs), p.Review)
 	}

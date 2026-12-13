@@ -48,7 +48,7 @@ final class Relay {
         }
         if("queue".equals(t.optString("mode")))return t.has("hookAt")?"可排队":"未见 Hook";
         if("resume".equals(t.optString("mode")))return "可申请续聊";
-        if(t.optString("agent").equals("DSH Go"))return "原应用继续";
+        if(t.optString("agent").equals("DSH"))return t.has("dshWeb")?"打开 DSH Web":"查看任务与交付";
         return "只读";
     }
     int rank(JSONObject t){

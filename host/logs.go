@@ -183,7 +183,7 @@ func openLog(path, key string) Log {
 	t := Log{path, key, "Codex", "event", bind(path)}
 	name := strings.ToLower(filepath.Base(path))
 	if strings.HasSuffix(name, ".jsonl.zstd") {
-		t.agent = "DSH Go"
+		t.agent = "DSH"
 		t.format = "dsh-zstd"
 		return t
 	}
@@ -203,7 +203,7 @@ func openLog(path, key string) Log {
 			Version *int
 		}
 		if json.NewDecoder(io.LimitReader(f, 1<<20)).Decode(&header) == nil && header.Type == "session" && header.Version != nil {
-			t.agent = "DSH Go"
+			t.agent = "DSH"
 			t.format = "dsh"
 			return t
 		}
@@ -217,7 +217,7 @@ func openLog(path, key string) Log {
 	for row := range bytes.Lines(buf) {
 		if bytes.Contains(row, []byte("/message")) {
 			if _, ok := parseRow(row, "dsh", 0); ok {
-				t.agent = "DSH Go"
+				t.agent = "DSH"
 				t.format = "dsh"
 				return t
 			}

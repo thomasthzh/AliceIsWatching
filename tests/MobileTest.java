@@ -46,6 +46,22 @@ public class MobileTest {
     while(v!=null&&!v.isClickable()){ViewParent p=v.getParent();v=p instanceof View?(View)p:null;}
     assertNotNull(x,v);v.performClick();
   }
+  void tapDialog(String s){
+    Dialog d=ShadowDialog.getLatestDialog();assertTrue(d.isShowing());
+    View v=find(d.getWindow().getDecorView(),s);assertNotNull(s,v);
+    while(v!=null&&!v.isClickable()){ViewParent p=v.getParent();v=p instanceof View?(View)p:null;}
+    assertNotNull(s,v);v.performClick();
+  }
+  void overlay(int column){
+    Dialog d=ShadowDialog.getLatestDialog();assertTrue(d.isShowing());
+    View content=d.findViewById(android.R.id.content);
+    int w=a.dp(412),h=a.dp(844);
+    content.measure(View.MeasureSpec.makeMeasureSpec(w,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(h,View.MeasureSpec.AT_MOST));
+    content.layout(0,0,w,content.getMeasuredHeight());
+    Canvas shot=new Canvas(board);shot.save();shot.translate(16+column*428,16);shot.scale(412f/w,844f/h);
+    a.root.draw(shot);shot.clipRect(0,0,w,h);shot.drawColor(0x80000000);
+    shot.translate(0,h-content.getMeasuredHeight());content.draw(shot);shot.restore();
+  }
   void draw(String name)throws Exception{
     draw(name,412,844);
   }
@@ -63,10 +79,59 @@ public class MobileTest {
     try(FileOutputStream out=new FileOutputStream(name+"-mini.png")){mini.compress(Bitmap.CompressFormat.PNG,100,out);}
     int ix=Arrays.asList("chat","gravity","harness").indexOf(name);
     if(ix<0)ix=Arrays.asList("attention","resume-window","restored-window").indexOf(name);
+    if(ix<0)ix=Arrays.asList("commands","ag-tasks","harness-turns").indexOf(name);
     if(ix>=0) {
        Canvas shot=new Canvas(board);shot.save();shot.translate(16+ix*428,16);shot.scale(412f/w,844f/h);a.root.draw(shot);shot.restore();
     }
     mini.recycle();b.recycle();
+  }
+  @Test public void commandDispatch()throws Exception{
+    try(ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
+      board=Bitmap.createBitmap(1300,876,Bitmap.Config.ARGB_8888);board.eraseColor(0xff292a34);
+      a=ctrl.create().start().resume().get();
+      a.openChat(a.filtered.get(0)[0],a.filtered.get(0)[1]);
+      Reader r=a.reader;CodexPicker picker=((Studio.Codex)r.ui).picker;
+      r.composer.setText("/mo");assertTrue(r.commands.visible());assertEquals(1,r.commands.hits.size());
+      click("/model");assertEquals("",r.composer.getText().toString());
+      draw("codex-model");tapDialog("GPT-6.3 Astra");overlay(0);tapDialog("Ultra");assertEquals("ultra",picker.effort);
+      picker.permissions();overlay(1);tapDialog("完成");
+      picker.open("speed");overlay(2);tapDialog("完成");
+      try(FileOutputStream out=new FileOutputStream("Controls.png")){board.compress(Bitmap.CompressFormat.PNG,100,out);}
+      board.eraseColor(0xff292a34);
+      r.composer.setText("/");draw("commands");assertNotNull(find(a.root,"/permissions"));
+      click("/permissions");tapDialog("严格审批");assertEquals("strict",picker.approval);
+      r.composer.setText("/speed");r.sendPressed();
+      assertNull(find(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"Ultrafast"));tapDialog("Fast");
+      assertEquals("priority",picker.speed);assertEquals("ultra",picker.effort);
+      r.composer.setText("/model");click("/model");tapDialog("GPT-6.2 Sol");tapDialog("Ultra");
+      assertEquals("",picker.speed);
+      r.composer.setText("/speed");click("/speed");tapDialog("Ultrafast");
+      JSONObject request=picker.request();
+      assertEquals("ultrafast",request.getString("speed"));assertEquals("ultra",request.getString("effort"));
+      assertEquals("gpt-6.2-sol",request.getString("model"));assertEquals("strict",request.getString("approval"));
+      r.composer.setText("保留草稿 @Rea");assertNotNull(find(r.commands.menu,"app/Reader.java"));r.commands.rows.getChildAt(0).performClick();
+      assertEquals("保留草稿 @app/Reader.java ",r.composer.getText().toString());
+      r.composer.setText("/per");draw("commands-small",340,605);a.onBackPressed();
+      assertEquals(4,a.screen);assertFalse(r.commands.visible());
+      r.composer.setText("/status");r.sendPressed();tapDialog("完成");
+      r.composer.setText("保留草稿");r.commands.toggle();click("/model");tapDialog("完成");
+      assertEquals("保留草稿",r.composer.getText().toString());
+      r.switchTo(a.filtered.get(1)[1],null);r=a.reader;
+      assertEquals("",r.composer.getText().toString());r.composer.setText("/");assertNull(find(a.root,"/permissions"));
+      click("/tasks");draw("ag-tasks");overlay(1);tapDialog("双设备冲突时提示选择");
+      assertTrue(r.composer.getText().toString().contains("进行中"));
+      r.composer.setText("参考 @impl");click("@implementation_plan.md");assertTrue(r.composer.getText().toString().contains("实施计划"));
+      r.switchTo(a.filtered.get(2)[1],null);r=a.reader;
+      draw("harness-ready");assertNotNull(find(a.root,"任务 1/3"));
+      click("任务 1/3");tapDialog("长图加载时");assertTrue(r.composer.getText().toString().contains("长图加载"));
+      click("交付 1");tapDialog("performance.md");assertTrue(r.composer.getText().toString().contains("performance.md"));
+      r.composer.setText("/tu");click("/turns");draw("harness-turns");overlay(2);
+      assertNotNull(find(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"1540 / 385"));
+      tapDialog("第 46 轮");assertEquals(92,r.items.get(0).getLong("id"));
+      r.switchTo(a.filtered.get(0)[1],null);
+      assertEquals("ultrafast",((Studio.Codex)a.reader.ui).picker.speed);
+      try(FileOutputStream out=new FileOutputStream("Commands.png")){board.compress(Bitmap.CompressFormat.PNG,100,out);}
+    }
   }
   @Test public void phone()throws Exception{
     try(ActivityController<Main> ctrl=Robolectric.buildActivity(Main.class)){
@@ -75,7 +140,8 @@ public class MobileTest {
       assertTrue(a.demo());assertEquals(3,a.projects().length());
       draw("sessions");assertEquals(6,a.filtered.size());assertNotNull(find(a.root,"01a26e90…be31"));
       a.openChat(a.filtered.get(0)[0],a.filtered.get(0)[1]);assertEquals(4,a.screen);
-      assertEquals(32,a.reader.items.size());draw("chat");
+      assertEquals(32,a.reader.items.size());
+      ((Studio.Codex)a.reader.ui).picker.open("model");tapDialog("GPT-6.3 Astra");tapDialog("Ultra");draw("chat");
       assertEquals(a.reader.turnStart+1,a.reader.feed.getFirstVisiblePosition());
       assertEquals(0,a.reader.top());assertNotNull(find(a.root,"审查"));assertEquals("resume",a.reader.mode());
       assertEquals("让文字留在原来的位置",a.reader.rich().inline("**让文字留在原来的位置**").toString());
@@ -112,7 +178,7 @@ public class MobileTest {
       draw("diff");click("查看原文");assertFalse(a.diff);
       a.onBackPressed();a.onBackPressed();a.onBackPressed();
       a.nav(1);click("Antigravity");assertEquals(2,a.filter);assertEquals(2,a.filtered.size());
-      click("DSH Go");assertEquals(3,a.filter);assertEquals(1,a.filtered.size());a.nav(2);draw("connect");assertNotNull(find(a.root,"安全配对"));
+      click("DSH");assertEquals(3,a.filter);assertEquals(1,a.filtered.size());a.nav(2);draw("connect");assertNotNull(find(a.root,"安全配对"));
       assertEquals("https://my-pc.example.ts.net:8443",Link.origin("my-pc.example.ts.net:8443/"));
       try{Link.origin("http://localhost:47821");fail("cleartext");}catch(IOException ok){}
       try(FileOutputStream out=new FileOutputStream("AliceIsWatching.png")){board.compress(Bitmap.CompressFormat.PNG,100,out);}
@@ -273,6 +339,51 @@ public class MobileTest {
       }
       if(path.startsWith("changes?")){reply.done(Sample.changes(),null);return;}
       fail(path);
+    }
+  }
+  public static class ControlHost extends Main {
+    int sends,lookups;
+    JSONObject posted;
+    @Override void request(String path,JSONObject body,Answer reply){
+      if(path.equals("home")){reply.done(null,null);return;}
+      if(path.startsWith("changes?")){reply.done(Sample.changes(),null);return;}
+      if(path.startsWith("page?")){reply.done(Sample.page("d0",-1),null);return;}
+      if(path.startsWith("models?")){
+        assertTrue(path.contains("identity=demo0"));lookups++;reply.done(Sample.catalog(),null);return;
+      }
+      if(path.startsWith("follow?")){
+        sends++;posted=body;
+        reply.done(Sample.json("accepted",true,"nonce",body.optString("nonce"),"identity","demo0"),null);return;
+      }
+      fail(path);
+    }
+  }
+  @Test public void confirmExactCodexControls()throws Exception{
+    try(ActivityController<ControlHost> ctrl=Robolectric.buildActivity(ControlHost.class)){
+      ControlHost host=ctrl.create().start().resume().get();a=host;
+      a.api.base="https://fixture.invalid";
+      a.pocket=new Pocket(a.getSharedPreferences("control-"+UUID.randomUUID(),0),new javax.crypto.spec.SecretKeySpec(new byte[32],"AES"),"test");
+      a.openChat(a.filtered.get(0)[0],a.filtered.get(0)[1]);Reader r=a.reader;
+      CodexPicker picker=((Studio.Codex)r.ui).picker;
+      r.composer.setText("/model");r.sendPressed();tapDialog("GPT-6.3 Astra");tapDialog("Ultra");
+      r.composer.setText("/speed");r.sendPressed();tapDialog("Fast");
+      assertEquals(1,host.lookups);
+      r.composer.setText("核对设计");a.topic().put("scope","read-only");
+      assertEquals("read",picker.request().optString("approval"));r.sendPressed();
+      a.topic().put("scope","workspace-write");
+      ((android.app.AlertDialog)ShadowDialog.getLatestDialog()).getButton(-1).performClick();drainWrites();
+      assertEquals(0,host.sends);
+      picker.permissions();tapDialog("严格审批");
+      r.sendPressed();((android.app.AlertDialog)ShadowDialog.getLatestDialog()).getButton(-1).performClick();drainWrites();
+      assertEquals(1,host.sends);assertEquals("核对设计",host.posted.getString("text"));
+      JSONObject c=host.posted.getJSONObject("codex");
+      assertEquals("ultra",c.getString("effort"));assertEquals("gpt-6.3-astra",c.getString("model"));
+      assertEquals("priority",c.getString("speed"));assertEquals("strict",c.getString("approval"));
+      assertEquals("",picker.speed);assertEquals("",a.pocket.get(r.id).getJSONObject("codex").getString("speed"));
+      assertEquals("",r.composer.getText().toString());
+      a.topic().put("mode","open");r.composer.setText("转交给原应用");r.sendPressed();
+      assertNotNull(find(ShadowDialog.getLatestDialog().getWindow().getDecorView(),"复制并打开"));
+      ShadowDialog.getLatestDialog().dismiss();
     }
   }
   @Test public void lostResponseWhileSwitching()throws Exception{

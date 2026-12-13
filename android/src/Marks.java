@@ -24,11 +24,11 @@ final class Marks {
         }
         return images.get(name);
     }
-    static String icon(String agent){return agent.equals("Codex")?"cd":agent.equals("DSH Go")?"whale":"ag";}
+    static String icon(String agent){return agent.equals("Codex")?"cd":agent.equals("DSH")?"whale":"ag";}
     static void draw(Main a,Canvas c,String name,float side){
         Bitmap icon=get(a,name);if(icon==null)return;
         Paint p=new Paint(Paint.FILTER_BITMAP_FLAG|Paint.ANTI_ALIAS_FLAG);
-        int inset=name.equals("cd")?24:name.equals("whale")?16:0;
+        int inset=name.equals("cd")?24:0;
         Rect src=new Rect(inset,inset,icon.getWidth()-inset,icon.getHeight()-inset);
         RectF dst=new RectF(0,0,side,side);
         if(name.equals("ag")){

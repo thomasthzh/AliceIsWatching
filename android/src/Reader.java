@@ -132,6 +132,7 @@ final class Reader {
         }
     }
     EditText composer;
+    Commands commands;
     BaseAdapter adapter;
     TextView status,prev,send,latest;
     LinearLayout toolRail;
@@ -243,7 +244,7 @@ final class Reader {
         composer.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             public void onTextChanged(CharSequence s,int start,int before,int count){}
-            public void afterTextChanged(Editable s){if(alive()){a.pocket.rememberDraft(id,s.toString());a.pocket.schedule();}}
+            public void afterTextChanged(Editable s){if(alive()){a.pocket.rememberDraft(id,s.toString());a.pocket.schedule();if(commands!=null)commands.changed();}}
         });
         feed.setOnScrollListener(new AbsListView.OnScrollListener(){
             public void onScrollStateChanged(AbsListView v,int state){if(state==SCROLL_STATE_IDLE)snapshot();}
@@ -270,7 +271,7 @@ final class Reader {
             }
             ((Timeline)feed).place(pos,y);return;
         }
-        ui.compose();rail();syncControls();
+        ui.compose();commands=new Commands(this);rail();syncControls();if(composer.length()>0)commands.changed();
         if(cd)((Studio.Codex)ui).load(false);
         Cache s=a.recent.remove(id);Position p=a.saved.get(id);
         JSONObject handoff=a.relay.desktop;a.relay.desktop=null;
@@ -588,11 +589,11 @@ final class Reader {
     }
     void original(){
         String link=a.topic().optString("sessionLink");
-        if(ui instanceof Studio.Harness)a.goApp("io.github.ccch1mneyyy.dsh_app",null);else if(link.isEmpty())a.original(cd);else a.goApp(null,link);
+        if(ui instanceof Studio.Harness)((Studio.Harness)ui).handoff();else if(link.isEmpty())a.original(cd);else a.goApp(null,link);
     }
     void tools(){
         boolean preview=a.proj().optString("preview").startsWith("https://");
-        ArrayList<String> ops=new ArrayList<>(Arrays.asList("文件与 Git 差异",ui instanceof Studio.Harness?"打开 DSH Go · 手动选择原会话":a.topic().has("sessionLink")?"打开绑定的 "+agent+" 会话":cd?"打开 ChatGPT · 查看 Codex 远程入口":"打开 Antigravity · 选择原会话","RustDesk · 回到电脑","当前会话的能力","复制会话标题"));
+        ArrayList<String> ops=new ArrayList<>(Arrays.asList("文件与 Git 差异",ui instanceof Studio.Harness?"DSH Web 与第三方入口":a.topic().has("sessionLink")?"打开绑定的 "+agent+" 会话":cd?"打开 ChatGPT · 查看 Codex 远程入口":"打开 Antigravity · 选择原会话","RustDesk · 回到电脑","当前会话的能力","复制会话标题"));
         ops.add("阅读设置");ops.add("查找会话正文");ops.add("提问目录");
         if(preview)ops.add("浏览器预览项目");
         String unsent=a.pocket.get(id).optString("unsent");
@@ -623,7 +624,7 @@ final class Reader {
             :mode().equals("queue")?"文本等待本项目 PreInvocation 扩展领取，仅限本会话。不会唤醒空闲会话；10 分钟内可撤回。"
             :"本记录未开通直接交互。可复制草稿，进入原应用手动选择对应会话。";
         if(a.demo())info="当前为本地样例，不会发送消息或调用模型。";
-        if(t.has("model"))info+="\n\n历史模型："+t.optString("model")+"  "+t.optString("effort")+"。仅展示记录，不指定下一轮模型。";
+        if(t.has("model"))info+="\n\n历史模型："+t.optString("model")+"  "+t.optString("effort")+"。历史记录与下一轮选择分开显示。";
         new AlertDialog.Builder(a).setTitle(t.optString("source",agent)+"  ·  "+t.optString("ref","本地"))
             .setMessage(info+"\n\n审批和工具由各自的运行环境决定。电脑桌面正在等待的操作，请进入原应用处理。").setPositiveButton("知道了",null).show();
     }
@@ -708,24 +709,34 @@ final class Reader {
             .setPositiveButton("允许一次",(d,i)->post("accept","",req)).show();return;
         }
         if(mode().equals("resume")&&(Relay.desktopOpen(a.topic())||Relay.uncertain(a.topic()))){a.toast("请在电脑确认这一轮已结束");return;}
+        if(commands!=null&&commands.consume())return;
         String txt=composer.getText().toString().trim();
+        if(txt.startsWith("//"))txt=txt.substring(1);
+        final String message=txt;
         if(!mode().equals("open")&&txt.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>12000){a.toast("消息超过 12000 字节，请缩短后再发送");return;}
         if(txt.isEmpty()){a.toast("请先输入要发给 "+agent+" 的内容");composer.requestFocus();return;}
-        if(a.demo()){a.toast("当前为离线演示，未发送。");return;}
+        CodexPicker picker=cd?((Studio.Codex)ui).picker:null;
+        if(cd&&mode().equals("resume")&&!picker.ready()){a.toast("电脑端可用权限已变，请重新选择");return;}
+        if(a.demo()){
+            new AlertDialog.Builder(a).setTitle("离线演示 · 发送预览").setMessage((cd?picker.summary():mode().equals("queue")?"等待下一次调用":"转交原应用")+"\n\n"+message+"\n\n不会联网或执行任务。").setPositiveButton("返回",null).show();return;
+        }
         if(mode().equals("open")){
             new AlertDialog.Builder(a).setTitle("复制并打开 "+agent).setMessage("在原应用选择「"+a.topic().optString("title")+"」并手动粘贴。不会自动发送。")
-            .setNegativeButton("取消",null).setPositiveButton("复制并打开",(d,i)->{rich().copy(txt);original();}).show();return;
+            .setNegativeButton("取消",null).setPositiveButton("复制并打开",(d,i)->{rich().copy(message);original();}).show();return;
         }
         if(unseen||later||waiting||pageRev.isEmpty()){a.toast("请先查看最新一轮");return;}
-        boolean write=a.topic().optString("scope").equals("workspace-write");
-        String detail=cd?(write?"本轮允许 Codex 在项目内修改文件，部分操作会请求审批。":"本轮使用 Codex 只读沙箱分析。")+"请确保电脑端同一线程已空闲。"
+        boolean write=cd&&picker.writable()&&!"read".equals(picker.approval);
+        String detail=cd?picker.summary()+"\n"+(write?"本轮允许修改项目文件。":"本轮只读分析。")+("auto".equals(picker.approval)?"自动审查可能允许沙箱外操作。":"")+
+            (!picker.model.isEmpty()?"模型与推理覆盖可能影响后续轮次，速度仅本轮。":"")+"请确保电脑同一线程已空闲。"
         :"由指定会话的本机扩展在下一次调用时领取，不会唤醒空闲会话。";
         String expectedRev=pageRev;
+        String expectedChoice=cd?picker.confirmation():mode();
         new AlertDialog.Builder(a).setTitle(cd?"继续这个 Codex 线程？":"加入此会话的待发队列？")
           .setMessage(a.proj().optString("name")+"  /  "+a.topic().optString("title")+"\n"+a.topic().optString("source",agent)+"  ·  "+a.topic().optString("ref")+"\n\n"+txt+"\n\n"+detail)
           .setNegativeButton("取消",null).setPositiveButton(cd?"发送":"排队",(d,i)->{
+              if(!alive()||!expectedChoice.equals(cd?picker.confirmation():mode())||cd&&!picker.ready()){a.toast("权限或选择已变化，请重新确认");return;}
               if(unseen||later||!expectedRev.equals(pageRev)){a.toast("会话有更新，请先查看");return;}
-              post("send",txt,UUID.randomUUID().toString());
+              post("send",message,UUID.randomUUID().toString());
           }).show();
     }
     void post(String op,String text,String nonce){
@@ -750,10 +761,18 @@ final class Reader {
         final Pocket pocket=a.pocket;
         final int epoch=a.epoch;
         final JSONObject b=json("action",op,"text",text,"request",nonce,"nonce",nonce,"rev",pageRev,"identity",id);
+        if(fresh&&cd){
+            CodexPicker picker=((Studio.Codex)ui).picker;
+            if(!picker.ready()){a.toast("请核对电脑权限");return;}
+            if(picker.enabled())try{b.put("codex",picker.request());}catch(JSONException ex){throw new IllegalStateException(ex);}
+        }
         sending=true;pocket.posting.add(id);
         if(fresh){
             pocket.rememberDraft(id,composer.getText().toString());
             pocket.begin(id,text,nonce);
+            if(cd)((Studio.Codex)ui).picker.consumeSpeed();
+            if(composer.getText().toString().trim().equals("/"+text)&&text.startsWith("/"))
+                pocket.put(id,"digest",Pocket.hash("/"+text));
         }else pocket.put(id,"control",Pocket.operation(a.topic()));
         syncControls();
         Pocket.Saved dispatch=ok->{

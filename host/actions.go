@@ -20,18 +20,21 @@ import (
 type object = map[string]any
 type Target struct{ ID, Source, Kind, Scope string }
 type Work struct {
-	Deadline  int64         `json:"deadline,omitempty"`
-	Nonce     string        `json:"nonce"`
-	Plan      string        `json:"plan,omitempty"`
-	Stop      chan struct{} `json:"-"`
-	Stoppable bool          `json:"stoppable,omitempty"`
-	State     string        `json:"state"`
-	Note      string        `json:"note"`
-	Text      string        `json:"text,omitempty"`
-	Created   time.Time     `json:"-"`
-	Request   string        `json:"request,omitempty"`
-	Review    string        `json:"review,omitempty"`
-	Answer    chan string   `json:"-"`
+	Selected    *Controls     `json:"selected,omitempty"`
+	Started     bool          `json:"started,omitempty"`
+	ActiveModel string        `json:"activeModel,omitempty"`
+	Deadline    int64         `json:"deadline,omitempty"`
+	Nonce       string        `json:"nonce"`
+	Plan        string        `json:"plan,omitempty"`
+	Stop        chan struct{} `json:"-"`
+	Stoppable   bool          `json:"stoppable,omitempty"`
+	State       string        `json:"state"`
+	Note        string        `json:"note"`
+	Text        string        `json:"text,omitempty"`
+	Created     time.Time     `json:"-"`
+	Request     string        `json:"request,omitempty"`
+	Review      string        `json:"review,omitempty"`
+	Answer      chan string   `json:"-"`
 }
 
 var uuid = regexp.MustCompile(`(?i)^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
@@ -89,7 +92,7 @@ func agID(path string) string {
 	return ""
 }
 func (p *Project) identify(l Log) Target {
-	if l.agent == "DSH Go" {
+	if l.agent == "DSH" {
 		return Target{Kind: "open", Source: "DeepSeek Harness"}
 	}
 	if l.agent == "Antigravity" {
@@ -125,6 +128,13 @@ func (p *Project) decorate(l Log, o object) object {
 	x["source"] = t.Source
 	x["mode"] = t.Kind
 	x["scope"] = t.Scope
+	if t.Kind == "resume" {
+		x["controls"] = true
+		x["autoReview"] = p.CodexAutoReview && t.Scope == "workspace-write"
+	}
+	if l.agent == "DSH" && p.DSHWeb != "" {
+		x["dshWeb"] = p.DSHWeb
+	}
 	x["identity"] = p.identity(l)
 	x["ref"] = p.ref(l)
 	if len(t.ID) > 7 {
@@ -186,7 +196,10 @@ func artifact(l Log, name string) (string, error) {
 	return clip(strings.ToValidUTF8(string(b), "�"), 96<<10), nil
 }
 
-type Send struct{ Text, Action, Rev, Request, Identity, Nonce string }
+type Send struct {
+	Text, Action, Rev, Request, Identity, Nonce string
+	Codex                                       *Controls
+}
 
 func (p *Project) follow(l Log, b Send) error {
 	t := p.targets[l.key]
@@ -245,7 +258,12 @@ func (p *Project) follow(l Log, b Send) error {
 	if t != p.identify(l) {
 		return errors.New("会话来源已变化")
 	}
-	job := &Work{Nonce: b.Nonce, Stop: make(chan struct{}, 1), Text: b.Text, Created: time.Now(), State: "pending", Note: "等待下一次模型调用 · 最长 10 分钟"}
+	if b.Codex != nil {
+		if _, _, _, err := b.Codex.policy(p, t); err != nil {
+			return err
+		}
+	}
+	job := &Work{Selected: b.Codex, Nonce: b.Nonce, Stop: make(chan struct{}, 1), Text: b.Text, Created: time.Now(), State: "pending", Note: "等待下一次模型调用 · 最长 10 分钟"}
 	if t.Kind == "queue" {
 		job.Deadline = job.Created.Add(10 * time.Minute).UnixMilli()
 		p.record(l, b.Nonce)
@@ -322,8 +340,8 @@ func runCodex(ctx context.Context, cmd *exec.Cmd, p *Project, l Log, t Target, b
 }
 
 type Thread struct {
-	ID, Cwd, Path string
-	Status        struct{ Type string }
+	ID, Cwd, Path, ModelProvider string
+	Status                       struct{ Type string }
 }
 
 func (t Thread) check(p *Project, l Log, target Target) bool {
@@ -334,16 +352,33 @@ func (t Thread) check(p *Project, l Log, target Target) bool {
 var stopped = errors.New("已中断")
 
 func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t Target, b Send, w *Work) error {
+	var control Controls
+	if b.Codex != nil {
+		control = *b.Codex
+	}
+	scope, approvalPolicy, reviewer, err := control.policy(p, t)
+	if err != nil {
+		return err
+	}
 	enc := json.NewEncoder(in)
 	sc := bufio.NewScanner(out)
 	sc.Buffer(nil, 12<<20)
 	send := func(id int, method string, params object) error {
 		return enc.Encode(object{"id": id, "method": method, "params": params})
 	}
-	if send(1, "initialize", object{"clientInfo": object{"name": "alice_is_watching", "title": "AliceIsWatching", "version": "1.0"}}) != nil {
+	if send(1, "initialize", hello()) != nil {
 		return errors.New("无法初始化 Codex")
 	}
 	step := 1
+	provider := ""
+	resume := func() error {
+		fi, e := os.Stat(l.path)
+		if e != nil || revision(fi) != b.Rev || !l.valid() || l.active() {
+			return errors.New("会话刚有更新，请重新读取")
+		}
+		step = 4
+		return send(4, "thread/resume", object{"threadId": t.ID, "cwd": p.Root, "sandbox": scope, "approvalPolicy": approvalPolicy, "approvalsReviewer": reviewer, "excludeTurns": true})
+	}
 	turn := ""
 	seq := 0
 	invalid := errors.New("线程不可见、记录已变化、权限不符或仍在运行，请在电脑确认")
@@ -440,7 +475,7 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 					continue
 				}
 				if turn != "" && !interrupting && approval == nil && a.ThreadID == t.ID && a.TurnID == turn &&
-					t.Scope == "workspace-write" && a.GrantRoot == "" && a.Command != "" && len(a.Command) <= 3600 &&
+					scope == "workspace-write" && reviewer == "user" && a.GrantRoot == "" && a.Command != "" && len(a.Command) <= 3600 &&
 					same(a.Cwd, p.Root) && a.NetworkApprovalContext == nil && (a.Kind == "" || a.Kind == "command") &&
 					m.Method == "item/commandExecution/requestApproval" {
 					seq++
@@ -510,6 +545,25 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 			note("未能中断，请在电脑上核实")
 			continue
 		}
+		if step >= 30 && step <= 33 && string(m.ID) == fmt.Sprint(step) {
+			var page ModelPage
+			if m.Error != nil || json.Unmarshal(m.Result, &page) != nil {
+				return noCatalog
+			}
+			if control.matches(page.picks()) {
+				if resume() != nil {
+					return invalid
+				}
+			} else if page.NextCursor != "" && step < 33 {
+				step++
+				if send(step, "model/list", modelParams(provider, page.NextCursor)) != nil {
+					return interrupt
+				}
+			} else {
+				return badChoice
+			}
+			continue
+		}
 		if step > 5 || !bytes.Equal(m.ID, []byte(fmt.Sprint(step))) {
 			continue
 		}
@@ -517,11 +571,12 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 			return errors.New("Codex 未接受这一步，请检查版本、登录状态和原会话")
 		}
 		var res struct {
-			Data    []Thread
-			Thread  Thread
-			Turn    struct{ ID string }
-			Cwd     string
-			Sandbox struct {
+			Model, ModelProvider string
+			Data                 []Thread
+			Thread               Thread
+			Turn                 struct{ ID string }
+			Cwd                  string
+			Sandbox              struct {
 				Type          string
 				NetworkAccess *bool
 				WritableRoots []string
@@ -537,13 +592,14 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 			if enc.Encode(object{"method": "initialized"}) != nil {
 				return interrupt
 			}
-			if send(2, "thread/list", object{"currentAccountOnly": true, "includedThreadIds": []string{t.ID}, "cwd": p.Root, "limit": 1, "sourceKinds": []string{"cli", "vscode", "exec", "appServer"}}) != nil {
+			if send(2, "thread/list", listThread(p, t)) != nil {
 				return interrupt
 			}
 		case 2:
 			if len(res.Data) != 1 || !res.Data[0].check(p, l, t) {
 				return invalid
 			}
+			provider = res.Data[0].ModelProvider
 			if send(3, "thread/read", object{"threadId": t.ID, "includeTurns": false}) != nil {
 				return interrupt
 			}
@@ -555,12 +611,21 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 			if e != nil || revision(fi) != b.Rev || l.active() {
 				return invalid
 			}
-			if send(4, "thread/resume", object{"threadId": t.ID, "cwd": p.Root, "sandbox": t.Scope, "approvalPolicy": "on-request", "approvalsReviewer": "user", "excludeTurns": true}) != nil {
-				return interrupt
+			if res.Thread.ModelProvider != provider {
+				return invalid
 			}
+			if control.Model != "" {
+				step = 30
+				if send(step, "model/list", modelParams(provider, "")) != nil {
+					return interrupt
+				}
+			} else if resume() != nil {
+				return invalid
+			}
+			continue
 		case 4:
 			policy := "readOnly"
-			if t.Scope == "workspace-write" {
+			if scope == "workspace-write" {
 				policy = "workspaceWrite"
 			}
 			for _, root := range res.Sandbox.WritableRoots {
@@ -568,7 +633,7 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 					return invalid
 				}
 			}
-			if !same(res.Cwd, p.Root) || res.Sandbox.NetworkAccess == nil || *res.Sandbox.NetworkAccess || !res.Thread.check(p, l, t) || res.Sandbox.Type != policy || res.ApprovalPolicy != "on-request" || res.ApprovalsReviewer != "user" {
+			if !same(res.Cwd, p.Root) || res.Sandbox.NetworkAccess == nil || *res.Sandbox.NetworkAccess || !res.Thread.check(p, l, t) || res.Sandbox.Type != policy || res.ApprovalPolicy != approvalPolicy || res.ApprovalsReviewer != reviewer || (control.Model != "" && res.ModelProvider != provider) {
 				return invalid
 			}
 			fi, e := os.Stat(l.path)
@@ -576,12 +641,28 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 				return invalid
 			}
 			note("已连接原线程，等待回答")
-			if send(5, "turn/start", object{"threadId": t.ID, "input": []object{{"type": "text", "text": b.Text, "text_elements": []string{}}}}) != nil {
+			params := object{"threadId": t.ID, "input": []object{{"type": "text", "text": b.Text, "text_elements": []string{}}}}
+			selected := res.Model
+			if control.Model != "" {
+				params["model"] = control.Model
+				selected = control.Model
+			}
+			if control.Effort != "" {
+				params["effort"] = control.Effort
+			}
+			if control.Speed != "" {
+				params["serviceTierForTurn"] = control.Speed
+			}
+			p.mu.Lock()
+			w.ActiveModel = brief(selected, 64)
+			p.mu.Unlock()
+			if send(5, "turn/start", params) != nil {
 				return interrupt
 			}
 		case 5:
 			p.mu.Lock()
-			w.Stoppable = true
+			w.Started = res.Turn.ID != ""
+			w.Stoppable = w.Started
 			p.mu.Unlock()
 			turn = res.Turn.ID
 			if turn == "" {

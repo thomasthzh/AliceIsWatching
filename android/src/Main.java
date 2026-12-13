@@ -303,7 +303,7 @@ public class Main extends Activity {
     int parent=0;
     @Override public void onBackPressed(){
         if(screen==6){nav(5);return;}
-        if(screen==4){if(reader.focus){reader.focus(false);return;}reader.save(true);nav(parent);return;}
+        if(screen==4){if(reader.commands!=null&&reader.commands.visible()){reader.commands.close();return;}if(reader.focus){reader.focus(false);return;}reader.save(true);nav(parent);return;}
         if(screen==5&&fromThread){fromThread=false;nav(4);return;}
         if(screen==5||screen==7){nav(3);return;}
         if(screen==3){nav(0);return;}
@@ -315,7 +315,7 @@ public class Main extends Activity {
         sc=null;renderId++;int id=renderId;
         root.removeAllViews();root.setBackgroundColor(BG);
         int flags=getWindow().getDecorView().getSystemUiVisibility();
-        boolean light=screen==4&&"DSH Go".equals(topic().optString("agent"));
+        boolean light=screen==4&&"DSH".equals(topic().optString("agent"));
         int bars=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         getWindow().getDecorView().setSystemUiVisibility(light?flags|bars:flags&~bars);
         getWindow().setStatusBarColor(light?Color.WHITE:BG);getWindow().setNavigationBarColor(light?Color.WHITE:BG);
@@ -430,7 +430,7 @@ public class Main extends Activity {
     }
     void topicRow(JSONObject p,JSONObject t,boolean showProject){
         boolean cd=t.optString("agent").equals("Codex");
-        boolean dsh="DSH Go".equals(t.optString("agent"));int c=cd?LIME:dsh?0xff8db5ff:VIOLET;
+        boolean dsh="DSH".equals(t.optString("agent"));int c=cd?LIME:dsh?0xff8db5ff:VIOLET;
         LinearLayout l=panel(),top=row();top.addView(icon(cd?"cd":dsh?"whale":"ag",c),dp(20),dp(20));space(top,7);
         top.addView(text(t.optString("agent"),13,c,true));space(top,9);
         stretch(top,trim(text(showProject?p.optString("name"):"",12,SUB,false),1));space(top,5);top.addView(text(when(t),12,SUB,false));
@@ -458,7 +458,7 @@ public class Main extends Activity {
             stretch(r,info);addView(r,W,H);line(this);
         }
         void bind(JSONObject p,JSONObject t){
-            boolean cd=t.optString("agent").equals("Codex"),dsh=t.optString("agent").equals("DSH Go");int c=cd?LIME:dsh?0xff8db5ff:VIOLET;
+            boolean cd=t.optString("agent").equals("Codex"),dsh=t.optString("agent").equals("DSH");int c=cd?LIME:dsh?0xff8db5ff:VIOLET;
             glyph.removeAllViews();glyph.addView(avatar(cd,dsh,40),W,W);
             String label=actionLabel(t);if(relay.draft(t))label+="  ·  草稿";
             agent.setText(t.optString("agent"));agent.setTextColor(c);
@@ -483,7 +483,7 @@ public class Main extends Activity {
         for(JSONObject[] z:rows){
             if(relay.only&&relay.rank(z[1])==9)continue;
             JSONObject t=z[1];String provider=t.optString("agent");
-            if(filter>0&&!(filter==1?"Codex":filter==2?"Antigravity":"DSH Go").equals(provider))continue;
+            if(filter>0&&!(filter==1?"Codex":filter==2?"Antigravity":"DSH").equals(provider))continue;
             if(!(provider+" "+z[0].optString("name")+" "+t.optString("title")+" "+t.optString("hint")+" "+t.optString("ref")).toLowerCase(Locale.ROOT).contains(needle))continue;
             filtered.add(z);
         }
@@ -503,7 +503,7 @@ public class Main extends Activity {
         });
         root.addView(head,W,H);
         LinearLayout tabs=pad(row(),20,9);
-        int k=0;for(String s:new String[]{"全部","Codex","Antigravity","DSH Go"}){
+        int k=0;for(String s:new String[]{"全部","Codex","Antigravity","DSH"}){
             int i=k++;TextView t=pad(text(s,13,i==filter?BG:SUB,true),1,10);t.setGravity(Gravity.CENTER);
             t.setMinHeight(dp(42));action(t,()->{filter=i;relay.only=false;render();},i==filter?LIME:CARD,14);
             if(i!=0)space(tabs,5);tabs.addView(t,new LinearLayout.LayoutParams(0,H,i==2?1.52f:i==0?.72f:1));
@@ -650,13 +650,13 @@ public class Main extends Activity {
             }).show()),W,H);
         }
         content.addView(p);gap(content,24);content.addView(heading("原应用入口",""));gap(content,9);
-        String[] names={"ChatGPT  /  Codex","Antigravity Web","RustDesk 桌面","DSH Go"};
+        String[] names={"ChatGPT  /  Codex","Antigravity Web","RustDesk 桌面","DSH Go · 第三方客户端"};
         for(int i=0;i<names.length;i++){
             int n=i;LinearLayout l=pad(row(),16,17);stretch(l,text(names[i],15,INK,true));l.addView(text("↗",17,SUB,false));
             action(l,()->{if(n==2)goApp("com.carriez.flutter_hbb",null);else if(n==3)goApp("io.github.ccch1mneyyy.dsh_app",null);else original(n==0);},CARD,14);
             content.addView(l,W,H);gap(content,8);
         }
-        empty(content,"需在原应用选择电脑和会话。\nAliceIsWatching 1.0  /  Android");
+        empty(content,"需在原应用选择电脑和会话。\nAliceIsWatching 1.1  /  Android");
     }
 
     private void files(){

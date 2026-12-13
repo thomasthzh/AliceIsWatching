@@ -32,8 +32,8 @@ final class Discover {
     }
     void start(String q){
         if(q.isEmpty()){a.toast("请输入关键词");return;}
-        if(!a.demo()&&(a.offline||!a.home.optBoolean("search"))){a.toast("搜索电脑正文需连接 1.0 网关，离线收藏可在本机查找");return;}
-        clear();query=q;agent=new String[]{"","Codex","Antigravity","DSH Go"}[a.filter];
+        if(!a.demo()&&(a.offline||!a.home.optBoolean("search"))){a.toast("搜索电脑正文需连接电脑网关，离线收藏可在本机查找");return;}
+        clear();query=q;agent=new String[]{"","Codex","Antigravity","DSH"}[a.filter];
         a.scrollY.put("8:",0);a.nav(8);load(5);
     }
     JSONObject[] resolve(String id){

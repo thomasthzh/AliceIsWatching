@@ -23,7 +23,7 @@ abstract class Studio {
     boolean shelf;
     static Studio forSession(Reader r){
         if("Antigravity".equals(r.agent))return new GravityApp(r);
-        if("DSH Go".equals(r.agent))return new Harness(r);
+        if("DSH".equals(r.agent))return new Harness(r);
         return new Codex(r);
     }
     Studio(Reader reader,int bg,int ink,int muted,int panel,int edge,int bubble,int accent){
@@ -97,6 +97,11 @@ abstract class Studio {
             detail.setBackground(a.shape(panel,10));box.addView(detail,W,H);
         }
     }
+    TextView slash(){
+        TextView t=link("/",ink,()->{if(r.commands!=null)r.commands.toggle();});
+        t.setTypeface(Typeface.MONOSPACE,Typeface.BOLD);t.setTextSize(18);t.setMinWidth(a.dp(34));t.setContentDescription("命令候选");
+        return t;
+    }
     LinearLayout inputBox(int radius){
         r.dock=a.pad(a.col(),12,9);
         LinearLayout box=a.pad(a.col(),9,7);box.setBackground(outline(panel,radius));
@@ -156,6 +161,7 @@ abstract class Studio {
     }
 
     static final class Codex extends Studio{
+        final CodexPicker picker=new CodexPicker(this);
         JSONObject snapshot;
         TextView summary;
         LinearLayout review;
@@ -172,14 +178,23 @@ abstract class Studio {
         void compose(){
             LinearLayout line=inputBox(21);
             line.addView(icon("plus","项目与阅读工具",ink,()->options()));a.space(line,4);
-            context(line);line.addView(icon("book","阅读工具",muted,this::shelf));a.space(line,4);send(line,ink,bg);
+            line.addView(slash());a.space(line,4);context(line);
+            model.setOnClickListener(v->picker.open("model"));
+            picker.grant=link("权限",muted,picker::permissions);picker.grant.setMaxLines(1);picker.grant.setMinWidth(a.dp(70));picker.grant.setTextColor(ink);
+            line.addView(picker.grant);send(line,ink,bg);
         }
         void options(){
             LinearLayout v=a.col();Dialog d=sheet("当前项目",v);
             choice(v,"files","文件与改动","",()->{d.dismiss();files();});
             choice(v,"split","审查工作区","",()->{d.dismiss();changes();});
             choice(v,"book","提问目录","",()->{d.dismiss();r.outline();});
-            choice(v,"link","会话权限","",()->{d.dismiss();r.capabilities();});
+            choice(v,"book","阅读工具","",()->{d.dismiss();shelf();});
+            if(picker.enabled()){
+                choice(v,"spark","推理强度",CodexPicker.label(picker.effort),()->{d.dismiss();picker.open("effort");});
+                choice(v,"spark","单轮速度",CodexPicker.label(picker.speed),()->{d.dismiss();picker.open("speed");});
+            }
+            choice(v,"link","会话权限",picker.policy(),()->{d.dismiss();picker.permissions();});
+            choice(v,"cd","线程状态","",()->{d.dismiss();picker.status();});
         }
         void footer(LinearLayout card){
             review=a.pad(a.col(),13,7);review.setBackground(outline(panel,15));
@@ -267,7 +282,8 @@ abstract class Studio {
             else a.request("file?key="+a.project+"&name="+Uri.encode(name)+"&diff=1",null,cb);
         }
         void update(String state,String label,String hint){
-            super.update(state,label,r.mode().equals("open")?"起草后转到 Codex":"向 Codex 追问或补充要求");
+            super.update(state,label,r.mode().equals("open")?"起草后转到 Codex":"发消息，输入 / 命令或 @ 引用文件");
+            picker.paint();
             if(state.equals("approval")&&!a.offline){r.status.setText((a.demo()?"演示 · ":"")+"请求权限  "+Relay.left(r.work())+"  ·  点此查看命令");r.status.setOnClickListener(v->r.sendPressed());}
         }
     }
@@ -282,12 +298,14 @@ abstract class Studio {
         }
         void compose(){
             LinearLayout controls=inputBox(16);
-            controls.addView(icon("plus","项目总览",ink,this::overview));a.space(controls,3);
-            context(controls);controls.addView(icon("book","阅读工具",muted,this::shelf));a.space(controls,4);send(controls,accent,bg);
+            controls.addView(icon("plus","项目总览",ink,this::overview));controls.addView(slash());a.space(controls,3);
+            context(controls);model.setOnClickListener(v->{if(has("task.md"))tasks();else overview();});
+            controls.addView(icon("book","阅读工具",muted,this::shelf));a.space(controls,4);send(controls,accent,bg);
         }
         void update(String state,String label,String hint){
-            super.update(state,label,r.mode().equals("queue")?"向 Antigravity 补充要求":"起草后转到 Antigravity");
-            if(r.mode().equals("queue")&&!a.topic().has("hookAt")&&!a.demo()&&state.isEmpty())model.setText("Antigravity  ·  等待 Hook 接入");
+            super.update(state,label,r.mode().equals("queue")?"补充要求，@ 引用成果":"起草后转到 Antigravity");
+            if(has("task.md")){model.setText("任务进度  ⌄");model.setContentDescription("按状态查看任务清单");}
+            else if(r.mode().equals("queue")&&!a.topic().has("hookAt")&&!a.demo()&&state.isEmpty())model.setText("Antigravity  ·  等待 Hook 接入");
         }
         void footer(LinearLayout holder){
             r.docs=a.col();holder.addView(r.docs,W,H);refresh();
@@ -308,6 +326,45 @@ abstract class Studio {
                 line.setOnClickListener(v->r.artifact(name));r.docs.addView(line,W,H);a.gap(r.docs,7);
             }
         }
+        boolean has(String name){
+            JSONArray docs=a.topic().optJSONArray("artifacts");
+            for(int i=0;docs!=null&&i<docs.length();i++)if(name.equals(docs.optString(i)))return true;
+            return false;
+        }
+        void tasks(){
+            if(!has("task.md")){a.toast("未开放任务清单");return;}
+            Main.Answer cb=(obj,error)->{
+                if(!r.alive())return;if(error!=null){a.toast(error);return;}
+                LinearLayout box=a.col();Dialog d=sheet("Antigravity · 任务进度",box);
+                String text=obj.optString("text");
+                String[] lines=text.split("\n");
+                ArrayList<String> tasks=new ArrayList<>();ArrayList<Integer> states=new ArrayList<>();
+                Pattern item=Pattern.compile("^\\s*[-*+]\\s+\\[([xX/ ])\\]\\s+(.+)$");
+                int done=0;boolean fence=false;
+                for(String line:lines){
+                    if(line.trim().startsWith("```")||line.trim().startsWith("~~~")){fence=!fence;continue;}
+                    Matcher m=item.matcher(line);if(fence||!m.matches())continue;
+                    int state=m.group(1).equals("/")?1:m.group(1).equals(" ")?0:2;
+                    if(state==2)done++;
+                    states.add(state);tasks.add(m.group(2).trim());
+                }
+                box.addView(a.pad(a.text("已完成 "+done+" / "+tasks.size()+"  ·  点选任务，带入反馈草稿",13,accent,true),4,13),W,H);
+                int visible=0;
+                for(int status:new int[]{1,0,2})for(int i=0;i<tasks.size();i++){
+                    if(states.get(i)!=status||visible>=80)continue;
+                    visible++;String name=tasks.get(i);String label=new String[]{"待办","进行中","已完成"}[status];
+                    choice(box,status==2?"check":"spark",name,label,()->{
+                        d.dismiss();if(!r.alive())return;
+                        r.composer.append((r.composer.length()==0?"":"\n")+"《任务清单》"+label+" · "+name+"\n反馈：");
+                        r.composer.setSelection(r.composer.length());r.composer.requestFocus();
+                    });
+                }
+                if(tasks.size()>visible)box.addView(a.text("其余任务请打开原文查看",13,muted,false));
+                choice(box,"file","打开原文","task.md",()->{d.dismiss();r.artifact("task.md");});
+            };
+            if(a.demo())cb.done(Sample.json("text",Sample.artifact("task.md")),null);
+            else a.request(r.path("artifact")+"&name=task.md",null,cb);
+        }
         void overview(){
             LinearLayout list=a.col();Dialog d=sheet("总览",list);
             choice(list,"split","审查改动","Git",()->{d.dismiss();r.save(true);a.fromThread=true;a.query="";a.changedOnly=true;a.nav(5);});
@@ -323,15 +380,14 @@ abstract class Studio {
         }
     }
     static final class Harness extends Studio{
+        final HarnessBoard board=new HarnessBoard(this);
         Harness(Reader r){super(r,0xffffffff,0xff202536,0xff636b7e,0xfff5f7fb,0xffdae0ea,0xffeaf1ff,0xff3566d7);}
         int bodySize(){return 17;}
         void header(){
-            LinearLayout bar=top();heading(bar,topic(),"DSH Go   ·   "+project());
+            LinearLayout bar=top();heading(bar,topic(),"DeepSeek Harness   ·   "+project());
             menu(bar);
             LinearLayout tabs=a.pad(a.row(),12,1);
-            TextView current=link("对话",accent,()->r.goEnd());current.setBackground(a.shape(bubble,13));
-            a.stretch(tabs,current);a.stretch(tabs,link("轨迹",muted,this::timeline));
-            a.stretch(tabs,link("文件",muted,this::files));a.stretch(tabs,link("打开应用",accent,r::original));
+            board.tabs(tabs);
             a.root.addView(tabs,W,H);a.gap(a.root,6);rule(a.root);
         }
         void beforeResponse(LinearLayout box,JSONObject item){
@@ -347,11 +403,22 @@ abstract class Studio {
         void compose(){
             LinearLayout line=inputBox(23);
             line.addView(icon("book","阅读工具",accent,this::shelf));a.space(line,6);
-            context(line);send(line,accent,Color.WHITE);
+            line.addView(slash());context(line);model.setOnClickListener(v->board.open("turns"));
+            line.addView(icon("files","项目文件",muted,this::files));send(line,accent,Color.WHITE);
         }
         void update(String state,String label,String hint){
-            super.update(state,label,"撰写草稿，转到 DSH Go 继续");
-            model.setText("DSH Go  ·  本地记录");
+            super.update(state,label,"写草稿，/ 查看任务、交付物与用量");
+            model.setText("DeepSeek Harness  ⌄");board.refresh();board.paint();
+        }
+        void handoff(){
+            LinearLayout box=a.col();Dialog d=sheet("继续 DeepSeek Harness 会话",box);
+            String web=a.topic().optString("dshWeb");
+            if(web.startsWith("https://")){
+                choice(box,"whale","打开官方 DSH Web","",()->{d.dismiss();a.goApp(null,web);});
+                board.small(box,web);
+            }else board.small(box,"未设置 DSH Web。可在电脑项目配置中添加 DSHWeb 的 HTTPS 地址。");
+            choice(box,"link","打开 DSH Go","第三方",()->{d.dismiss();a.goApp("io.github.ccch1mneyyy.dsh_app",null);});
+            board.small(box,"在原应用手动选择电脑与会话，不会自动发送草稿。");
         }
         void timeline(){
             LinearLayout list=a.col();Dialog d=sheet("已载入的执行轨迹",list);
