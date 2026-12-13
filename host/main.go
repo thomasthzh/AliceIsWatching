@@ -1,0 +1,473 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	_ "embed"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math/big"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+)
+
+//go:embed setup.ps1
+var wizard string
+
+type Host struct {
+	mark     *Bookmark
+	projects []*Project
+	mx       sync.Mutex
+	pin      string
+	token    string
+	expires  time.Time
+	attempts int
+	busy     sync.Mutex
+	cache    map[string]map[string]any
+}
+
+func (h *Host) rotate() string {
+	h.mx.Lock()
+	defer h.mx.Unlock()
+	n, e := rand.Int(rand.Reader, big.NewInt(1000000000000))
+	if e != nil {
+		panic(e)
+	}
+	h.pin = fmt.Sprintf("%012d", n)
+	h.token = ""
+	h.expires = time.Now().Add(10 * time.Minute)
+	h.attempts = 0
+	return h.pin
+}
+func (h *Host) pair(code string) string {
+	h.mx.Lock()
+	defer h.mx.Unlock()
+	if h.pin == "" || time.Now().After(h.expires) || h.attempts >= 8 {
+		return ""
+	}
+	h.attempts++
+	if subtle.ConstantTimeCompare([]byte(h.pin), []byte(code)) != 1 {
+		return ""
+	}
+	b := make([]byte, 32)
+	if _, e := rand.Read(b); e != nil {
+		return ""
+	}
+	h.token = base64.RawURLEncoding.EncodeToString(b)
+	h.pin = ""
+	return h.token
+}
+func (h *Host) home() []byte {
+	h.busy.Lock()
+	defer h.busy.Unlock()
+	if h.cache == nil {
+		h.cache = make(map[string]map[string]any)
+	}
+	items := []any{}
+	var link *Bookmark
+	for _, p := range h.projects {
+		threads := []any{}
+		for _, l := range p.logs {
+			fi, valid := l.current()
+			obj := h.cache[l.key]
+			if valid && (obj == nil || obj["rev"] != revision(fi)) {
+				obj = l.card()
+				h.cache[l.key] = obj
+			}
+			if !valid {
+				threads = append(threads, object{"key": l.key, "identity": "invalid-" + l.key, "agent": l.agent, "title": "来源已变化", "hint": "请在电脑重新选择记录", "invalid": true, "rev": "invalid"})
+			} else {
+				threads = append(threads, p.decorate(l, obj))
+				if h.mark != nil && h.mark.Key == l.key && time.Now().UnixMilli()-h.mark.Created < 900000 {
+					link = h.mark
+				}
+			}
+		}
+		p.mu.Lock()
+		items = append(items, map[string]any{"key": p.key, "name": p.Name, "threads": threads, "preview": p.Preview, "review": p.Review, "status": p.status, "question": p.question, "result": p.result, "seq": p.seq})
+		p.mu.Unlock()
+	}
+	b, _ := json.Marshal(map[string]any{"projects": items, "handoff": link, "continuity": true, "search": true})
+	return b
+}
+func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	fail := func(code int, s string) {
+		w.WriteHeader(code)
+		json.NewEncoder(w).Encode(map[string]string{"error": s})
+	}
+	send := func(obj any) { json.NewEncoder(w).Encode(obj) }
+	if r.Header.Get("Origin") != "" {
+		fail(403, "仅接收原生客户端请求")
+		return
+	}
+	if r.URL.Path == "/v1/pair" && r.Method == "POST" {
+		var b struct{ Code string }
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 256)).Decode(&b) == nil {
+			if tk := h.pair(b.Code); tk != "" {
+				send(map[string]string{"token": tk})
+				return
+			}
+		}
+		fail(401, "配对码错误或过期。在电脑按 P 和回车可重新配对。")
+		return
+	}
+	h.mx.Lock()
+	ok := h.token != "" && subtle.ConstantTimeCompare([]byte("Bearer "+h.token), []byte(r.Header.Get("Authorization"))) == 1
+	h.mx.Unlock()
+	if !ok {
+		fail(401, "配对已过期，请回到「连接」重新配对。")
+		return
+	}
+	if r.Method != "GET" && !(r.Method == "POST" && (r.URL.Path == "/v1/ask" || r.URL.Path == "/v1/follow" || r.URL.Path == "/v1/search")) {
+		fail(405, "不支持此请求")
+		return
+	}
+	if r.URL.Path == "/v1/search" && r.Method == "POST" {
+		var query SearchRequest
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&query) != nil {
+			fail(400, "请检查搜索条件")
+			return
+		}
+		res, err := h.search(r.Context(), query)
+		if err != nil {
+			fail(400, err.Error())
+			return
+		}
+		send(res)
+		return
+	}
+	q := r.URL.Query()
+	if r.URL.Path == "/v1/home" {
+		b := h.home()
+		etag := fmt.Sprintf("\"%x\"", sha256.Sum256(b))
+		w.Header().Set("ETag", etag)
+		if etag == r.Header.Get("If-None-Match") {
+			w.WriteHeader(304)
+			return
+		}
+		w.Write(b)
+		return
+	}
+	for _, p := range h.projects {
+		if r.URL.Path == "/v1/message" || r.URL.Path == "/v1/page" || r.URL.Path == "/v1/artifact" || r.URL.Path == "/v1/receipt" {
+			for _, l := range p.logs {
+				if l.key != q.Get("key") {
+					continue
+				}
+				if (q.Get("identity") != "" || q.Has("at") || r.URL.Path == "/v1/receipt") && p.identity(l) != q.Get("identity") {
+					fail(409, "会话标识已变，请重新选择")
+					return
+				}
+				if r.URL.Path == "/v1/receipt" {
+					send(p.receipt(l, q.Get("nonce")))
+					return
+				}
+				if !l.valid() {
+					fail(409, "记录已替换，请在电脑上重新选择")
+					return
+				}
+			}
+		}
+		if r.URL.Path == "/v1/follow" && r.Method == "POST" {
+			for _, l := range p.logs {
+				if l.key == q.Get("key") {
+					var b Send
+					if json.NewDecoder(http.MaxBytesReader(w, r.Body, 32000)).Decode(&b) != nil {
+						fail(400, "消息格式不正确")
+						return
+					}
+					if err := p.follow(l, b); err != nil {
+						fail(409, err.Error())
+						return
+					}
+					send(object{"accepted": true, "nonce": b.Nonce, "identity": b.Identity})
+					return
+				}
+			}
+		}
+		if r.URL.Path == "/v1/artifact" && r.Method == "GET" && p.Artifacts {
+			for _, l := range p.logs {
+				if l.key == q.Get("key") {
+					s, e := artifact(l, q.Get("name"))
+					if e != nil {
+						fail(404, "产物未开放或已变更")
+						return
+					}
+					send(object{"text": s})
+					return
+				}
+			}
+		}
+		if r.URL.Path == "/v1/message" {
+			for _, l := range p.logs {
+				if l.key == q.Get("key") {
+					off, err := strconv.ParseInt(q.Get("id"), 10, 64)
+					if err != nil {
+						fail(400, "请选择消息")
+						return
+					}
+					m, e := l.message(off)
+					if e != nil {
+						fail(404, "消息已变化，请刷新")
+						return
+					}
+					if q.Has("mark") && q.Get("mark") != m.Mark {
+						fail(409, "原文已变化，请刷新")
+						return
+					}
+					send(m)
+					return
+				}
+			}
+		}
+		if r.URL.Path == "/v1/page" {
+			for _, l := range p.logs {
+				if l.key == q.Get("key") {
+					before, e := strconv.ParseInt(q.Get("before"), 10, 64)
+					if e != nil {
+						before = -1
+					}
+					if q.Has("at") {
+						off, err := strconv.ParseInt(q.Get("at"), 10, 64)
+						if err != nil {
+							fail(400, "位置不正确")
+							return
+						}
+						window, err := l.forward(off, q.Get("mark"))
+						if err != nil {
+							send(object{"miss": true})
+							return
+						}
+						send(window)
+						return
+					}
+					page, e := l.page(before, pageSize)
+					if e != nil {
+						fail(404, "电脑上的会话记录暂时不可读")
+						return
+					}
+					// Only send the appended records if the client still has an anchor
+					// in the latest window. A longer gap falls back to a fresh page.
+					if after, err := strconv.ParseInt(q.Get("after"), 10, 64); err == nil && before < 0 {
+						for i, m := range page.List {
+							if m.ID == after && (!q.Has("mark") || q.Get("mark") == m.Mark) {
+								page.List = page.List[i+1:]
+								page.Delta = true
+								break
+							}
+						}
+					}
+					send(page)
+					return
+				}
+			}
+		}
+		if p.key != q.Get("key") {
+			continue
+		}
+		switch r.URL.Path {
+		case "/v1/changes":
+			snapshot, err := p.changes()
+			if err != nil {
+				fail(400, err.Error())
+				return
+			}
+			send(snapshot)
+			return
+		case "/v1/files":
+			a, e := p.files()
+			if e != nil {
+				fail(400, e.Error())
+				return
+			}
+			total := len(a)
+			term := strings.ToLower(q.Get("q"))
+			if term != "" {
+				b := []Entry{}
+				for _, x := range a {
+					if strings.Contains(strings.ToLower(x.Name), term) {
+						b = append(b, x)
+					}
+				}
+				a = b
+			}
+			send(map[string]any{"total": total, "count": len(a), "list": a[:min(len(a), 240)]})
+			return
+		case "/v1/file":
+			body, e := p.readFile(q.Get("name"), q.Get("diff") == "1")
+			if e != nil {
+				fail(400, e.Error())
+				return
+			}
+			send(map[string]string{"text": body})
+			return
+		case "/v1/ask":
+			if r.Method != "POST" {
+				fail(405, "提问请用 POST")
+				return
+			}
+			var b struct{ Text string }
+			if json.NewDecoder(http.MaxBytesReader(w, r.Body, 24000)).Decode(&b) != nil {
+				fail(400, "问题格式不正确")
+				return
+			}
+			if e := p.ask(b.Text); e != nil {
+				fail(400, e.Error())
+				return
+			}
+			send(map[string]bool{"accepted": true})
+			return
+		}
+	}
+	fail(404, "项目或会话没有在电脑上选中")
+}
+func readProjects(path string) ([]*Project, error) {
+	b, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		c := exec.Command("powershell.exe", "-NoProfile", "-STA", "-Command", wizard)
+		c.Stderr = os.Stderr
+		b, err = c.Output()
+		if err != nil || len(bytes.TrimSpace(b)) == 0 {
+			return nil, errors.New("已取消配置，未开启服务")
+		}
+		b = bytes.TrimPrefix(b, []byte("\xef\xbb\xbf"))
+		if !json.Valid(b) {
+			return nil, errors.New("配置未完成，未开启服务")
+		}
+		fp, e := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if e != nil {
+			return nil, e
+		}
+		_, e = fp.Write(b)
+		fp.Close()
+		if e != nil {
+			return nil, e
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	var ps []*Project
+	if json.Unmarshal(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), &ps) != nil || len(ps) == 0 {
+		return nil, errors.New("请检查 projects.json 项目数组")
+	}
+	bindings := map[string]bool{}
+	for i, p := range ps {
+		if p == nil {
+			return nil, errors.New("项目为空")
+		}
+		if e := p.init(i); e != nil {
+			return nil, e
+		}
+		for _, l := range p.logs {
+			t := p.targets[l.key]
+			if t.Kind == "open" {
+				continue
+			}
+			binding := l.agent + ":" + strings.ToLower(t.ID)
+			if bindings[binding] {
+				return nil, errors.New("同一 Agent 会话只能启用一次交互，请核对项目列表")
+			}
+			bindings[binding] = true
+		}
+	}
+	return ps, nil
+}
+func run() error {
+	ex, _ := os.Executable()
+	path := filepath.Join(filepath.Dir(ex), "projects.json")
+	if len(os.Args) == 2 {
+		path = os.Args[1]
+	}
+	ps, e := readProjects(path)
+	if e != nil {
+		return e
+	}
+	h := &Host{projects: ps}
+	for _, p := range ps {
+		if p.AntigravityHook {
+			hook, e := h.hookServer()
+			if e != nil {
+				fmt.Println("本机 Antigravity 扩展未启动，回退原应用入口。")
+				for _, pr := range ps {
+					pr.AntigravityHook = false
+					for _, l := range pr.logs {
+						pr.targets[l.key] = pr.identify(l)
+					}
+				}
+			} else {
+				defer hook.Close()
+			}
+			break
+		}
+	}
+	ln, e := net.Listen("tcp4", "127.0.0.1:47821")
+	if e != nil {
+		return errors.New("47821 端口被占用。请确认爱丽丝在看着你是否已在运行")
+	}
+	defer ln.Close()
+	fmt.Printf("\n爱丽丝在看着你  /  AliceIsWatching 1.0      本机网关  ·  %d 个项目\n", len(ps))
+	for _, p := range ps {
+		fmt.Printf("  %s   %d 条会话   Codex 只读提问: %t\n", p.Name, len(p.logs), p.Review)
+	}
+	fmt.Println("\n本机地址 http://127.0.0.1:47821   ·   未自动改动网络\n首次使用时，另开 PowerShell，按需临时开启私网转发，保持窗口打开：\n  tailscale serve --https=8443 http://127.0.0.1:47821\n把命令显示的 HTTPS 地址输进安卓端。仅限自己获准的设备。")
+	printPin := func() {
+		p := h.rotate()
+		fmt.Printf("\n一次性配对码  %s %s %s  ·  有效 10 分钟\nP 回车重新配对并使旧设备失效  /  Q 回车退出\nH 回车查看会话编号，H 1 把第 1 条会话的最近一问交给手机，H 1 2 交接倒数第二问，H 0 取消\n", p[:4], p[4:8], p[8:])
+	}
+	printPin()
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 32 * time.Second, IdleTimeout: 75 * time.Second, MaxHeaderBytes: 8192}
+	go func() {
+		s := bufio.NewScanner(os.Stdin)
+		for s.Scan() {
+			parts := strings.Fields(strings.TrimSpace(s.Text()))
+			if len(parts) > 0 && strings.EqualFold(parts[0], "h") {
+				if len(parts) == 1 {
+					h.showSlots()
+				} else if e := h.handoff(parts[1:]); e != nil {
+					fmt.Println(e)
+				} else if parts[1] == "0" {
+					fmt.Println("交接已取消")
+				} else {
+					fmt.Println("交接已就绪，15 分钟有效")
+				}
+				continue
+			}
+			switch strings.ToLower(strings.TrimSpace(s.Text())) {
+			case "q":
+				srv.Close()
+				return
+			case "p":
+				printPin()
+			}
+		}
+	}()
+	if e := srv.Serve(ln); !errors.Is(e, http.ErrServerClosed) {
+		return e
+	}
+	return nil
+}
+func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--antigravity-hook" {
+		hookInput(os.Stdin, os.Stdout)
+		return
+	}
+	if e := run(); e != nil {
+		fmt.Println(e, "\n按回车退出")
+		bufio.NewReader(os.Stdin).ReadString('\n')
+	}
+}
