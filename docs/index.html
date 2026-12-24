@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>AliceIsWatching · 爱丽丝在看着你 — 手机端原生阅读三大本地 AI Agent</title>
+  <meta name="description" content="在 Android 上接着读 Windows 里的 Codex、Antigravity 与 DeepSeek Harness（DSH）。双击 Host 自动发现本地会话，经由你的 Tailscale 私网直连，无云端中继，对话不上传仓库。">
+  <link rel="icon" type="image/svg+xml" href="./assets/AliceIsWatching.svg">
+  <link rel="apple-touch-icon" href="./assets/alice.png">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳至正文</a>
+
+  <!-- Ambient obsidian backdrop layers -->
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow--cyan" aria-hidden="true"></div>
+  <div class="ambient-glow ambient-glow--violet" aria-hidden="true"></div>
+
+  <!-- Sticky Navigation -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="AliceIsWatching 首页">
+        <img class="brand-icon" src="./assets/AliceIsWatching.svg" width="34" height="34" alt="AliceIsWatching 图标">
+        <span class="brand-text">
+          <strong>AliceIsWatching</strong>
+          <span>爱丽丝在看着你</span>
+        </span>
+        <span class="version-pill">v1.2</span>
+      </a>
+
+      <nav class="site-nav" id="siteNav" aria-label="主导航">
+        <a href="#simulator">交互演示</a>
+        <a href="#topology">私网拓扑</a>
+        <a href="#gallery">实机界面</a>
+        <a href="#capabilities">能力边界</a>
+        <a href="#setup">三步接入</a>
+        <a href="#downloads" class="nav-cta">下载 v1.2</a>
+      </nav>
+
+      <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="siteNav" aria-label="展开导航菜单">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero + Android 15 Companion Simulator -->
+    <section class="hero" id="simulator">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="pulse-dot" aria-hidden="true"></span>
+            <span>Android 8.0+ 原生 · Windows x64 本机网关 · Tailscale 私网</span>
+          </div>
+          <h1>离开桌面，<br><span class="gradient-text">继续读你的三大 AI Agent</span></h1>
+          <p class="hero-lead">
+            双击 Windows Host 即可自动发现当前账户的 <strong>Codex</strong>、<strong>Antigravity</strong> 与 <strong>DeepSeek Harness（DSH）</strong> 会话——免选文件夹、免选日志、免写配置。手机通过自己的 Tailscale 私网配对直连，<strong>无云端中继，对话不上传仓库。</strong>
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/thomasthzh/AliceIsWatching/releases/tag/v1.2" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>获取 v1.2 发行版</span>
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/thomasthzh/AliceIsWatching/releases/download/v1.2/AliceIsWatching.apk" target="_blank" rel="noopener noreferrer">
+              <span>下载 APK (429 KB)</span>
+            </a>
+            <a class="btn btn-ghost" href="#setup">查看三步接入</a>
+          </div>
+
+          <dl class="spec-strip" aria-label="核心规格指标">
+            <div>
+              <dt>本地监听</dt>
+              <dd class="mono">127.0.0.1:47821</dd>
+            </div>
+            <div>
+              <dt>自动重扫</dt>
+              <dd>~6 秒周期</dd>
+            </div>
+            <div>
+              <dt>离线收藏</dt>
+              <dd>最多 3 条 · 只读</dd>
+            </div>
+            <div>
+              <dt>全文检索</dt>
+              <dd>256 KiB / 条</dd>
+            </div>
+          </dl>
+
+          <div class="simulator-hint" aria-hidden="true">
+            <span class="hint-key">/</span>
+            <span>在右侧 Android 15 模拟器中切换来源、输入 <code>/mo</code>、<code>/tasks</code>、<code>/turns</code> 或 <code>@impl</code>，体验原生指令候选与加密离线收藏。</span>
+          </div>
+        </div>
+
+        <!-- Bespoke Android 15 Companion Simulator -->
+        <div class="hero-stage">
+          <div class="phone-aura" aria-hidden="true"></div>
+          <div class="phone-frame" id="phoneFrame" data-agent="codex" data-offline="false" aria-label="Android 15 伴侣应用交互模拟器">
+            <div class="phone-speaker" aria-hidden="true"></div>
+
+            <!-- Android Status Bar -->
+            <div class="phone-statusbar">
+              <span class="mono">16:42</span>
+              <span class="status-pill" id="simModeBadge">离线演示</span>
+              <span class="status-icons" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 18.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-4.95-2.83a7 7 0 0 1 9.9 0l-1.42 1.42a5 5 0 0 0-7.06 0l-1.42-1.42zm-2.83-2.83a11 11 0 0 1 15.56 0l-1.42 1.42a9 9 0 0 0-12.72 0l-1.42-1.42z"/></svg>
+                <span class="battery-icon"><i></i></span>
+              </span>
+            </div>
+
+            <!-- Agent Switcher Tabs -->
+            <div class="agent-tabs" role="tablist" aria-label="切换 Agent 工作流">
+              <button class="agent-tab is-active" type="button" role="tab" aria-selected="true" data-agent="codex">
+                <img src="./assets/codex.png" width="18" height="18" alt="">
+                <span>Codex</span>
+              </button>
+              <button class="agent-tab" type="button" role="tab" aria-selected="false" data-agent="anti">
+                <img src="./assets/anti.png" width="18" height="18" alt="">
+                <span>Antigravity</span>
+              </button>
+              <button class="agent-tab" type="button" role="tab" aria-selected="false" data-agent="dsh">
+                <img src="./assets/dsh.png" width="18" height="18" alt="">
+                <span>DSH</span>
+              </button>
+            </div>
+
+            <!-- App Top Header -->
+            <div class="phone-appbar">
+              <div class="appbar-left">
+                <img class="appbar-logo" id="simAgentLogo" src="./assets/codex.png" width="26" height="26" alt="Codex">
+                <div class="appbar-meta">
+                  <strong id="simSessionTitle">优化长文阅读时的滚动体验</strong>
+                  <span id="simSessionSub">潮汐阅读器 / Codex · 01a26e90…be31</span>
+                </div>
+              </div>
+              <div class="appbar-actions">
+                <button class="icon-chip" id="simHandoffBtn" type="button" title="模拟电脑交接 H 1 2" aria-pressed="false">
+                  <span class="mono">H</span>
+                </button>
+                <button class="icon-chip bookmark-chip" id="simBookmarkBtn" type="button" title="切换加密离线收藏（最多 3 条只读会话）" aria-pressed="false">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                  <span id="simBookmarkCount" class="mono">1/3</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Desktop Handoff / Offline Read-Only Banners -->
+            <div class="sim-banner sim-banner--handoff" id="simHandoffBanner" hidden>
+              <span class="handoff-dot" aria-hidden="true"></span>
+              <span>电脑交接 <code>H 1 2</code> · 已定位至倒数第 2 问（15 分钟有效）</span>
+            </div>
+
+            <div class="sim-banner sim-banner--offline" id="simOfflineBanner" hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span><strong>加密离线收藏</strong> · 已占 <span id="simOfflineSlots">2/3</span>（上限 3 条 · 只读 · 含 ≤32 条节选 · 不含 Git / 审批 / 执行）</span>
+            </div>
+
+            <!-- Phone Scrollable Message Stage -->
+            <div class="phone-body" id="simFeed" role="region" aria-live="polite" aria-label="模拟会话内容">
+              <!-- Populated dynamically by app.js -->
+            </div>
+
+            <!-- Live Mock Command Sheet Popup -->
+            <div class="sim-sheet" id="simSheet" hidden role="dialog" aria-modal="false" aria-labelledby="simSheetTitle">
+              <div class="sim-sheet-head">
+                <strong id="simSheetTitle">命令输出</strong>
+                <button class="sheet-close" id="simSheetClose" type="button">完成</button>
+              </div>
+              <div class="sim-sheet-body" id="simSheetBody"></div>
+            </div>
+
+            <!-- Command Candidate Popup -->
+            <div class="sim-candidates" id="simCandidates" hidden role="listbox" aria-label="指令与引用候选"></div>
+
+            <!-- Quick Command Chips -->
+            <div class="quick-chips" id="simQuickChips" aria-label="快捷指令芯片">
+              <!-- Populated dynamically by app.js -->
+            </div>
+
+            <!-- Interactive '/' Composer Bar -->
+            <div class="phone-composer">
+              <div class="composer-row">
+                <button class="composer-slash" id="simSlashBtn" type="button" aria-label="插入斜杠指令">/</button>
+                <input
+                  id="simInput"
+                  class="composer-input"
+                  type="text"
+                  placeholder="输入 / 命令或 @ 引用文件，例如 /mo"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-label="模拟器命令输入框"
+                >
+                <button class="composer-send" id="simSendBtn" type="button" aria-label="执行本地模拟命令">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+                </button>
+              </div>
+              <div class="composer-meta">
+                <span id="simPrefSummary">GPT-6.3 Astra · Ultra · 按需审批</span>
+                <span class="mono" id="simRttTag">ETag 304</span>
+              </div>
+            </div>
+
+            <div class="phone-home-bar" aria-hidden="true"></div>
+          </div>
+
+          <!-- Offline Cap Micro-Inspector beneath Phone -->
+          <div class="bookmark-meter" id="bookmarkMeter">
+            <div class="meter-head">
+              <span>加密离线收藏槽位</span>
+              <strong class="mono" id="meterStatusText">1 / 3 · 只读 AES-GCM</strong>
+            </div>
+            <div class="meter-slots" aria-hidden="true">
+              <span class="slot is-filled" title="已收藏：潮汐阅读器 · Codex"></span>
+              <span class="slot" id="slot2" title="可收藏当前演示会话"></span>
+              <span class="slot" title="空闲槽位"></span>
+            </div>
+            <p class="meter-note">
+              按需收藏最多 <strong>3 条会话</strong>，每条保留当前位置附近 <strong>≤32 条</strong> 消息节选；不自动更新，不含 Git、审批与执行权限。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Zero-Cloud Tailscale P2P Topology -->
+    <section class="section" id="topology">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">ZERO-CLOUD ARCHITECTURE</span>
+          <h2>没有云端中继，只在你的 Tailscale 私网直连</h2>
+          <p>Windows 网关仅绑定回环地址 <code>127.0.0.1:47821</code>，通过本人账户下的 <code>tailscale serve</code> 暴露 HTTPS 端口。切换下方链路模式，检查请求如何穿过加密隧道。</p>
+        </div>
+
+        <div class="topo-card">
+          <div class="topo-controls" role="tablist" aria-label="切换拓扑数据流模式">
+            <button class="topo-btn is-active" type="button" role="tab" aria-selected="true" data-flow="read">历史读取 · ETag 304</button>
+            <button class="topo-btn" type="button" role="tab" aria-selected="false" data-flow="pair">一次性配对 · 12 位码</button>
+            <button class="topo-btn" type="button" role="tab" aria-selected="false" data-flow="approval">审批 / 交接 · 防重回执</button>
+          </div>
+
+          <div class="topo-diagram-wrap">
+            <svg class="topo-svg" id="topoSvg" viewBox="0 0 960 280" role="img" aria-label="Android 经 Tailscale 私网直连 Windows 本机网关拓扑图">
+              <defs>
+                <linearGradient id="meshGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#38bdf8"/>
+                  <stop offset="50%" stop-color="#5eead4"/>
+                  <stop offset="100%" stop-color="#a78bfa"/>
+                </linearGradient>
+                <filter id="softNodeGlow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge>
+                    <feMergeNode in="blur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <!-- Background private mesh lane -->
+              <rect x="278" y="34" width="404" height="212" rx="20" fill="rgba(94,234,212,0.035)" stroke="rgba(94,234,212,0.22)" stroke-dasharray="6 6"/>
+              <text x="480" y="60" text-anchor="middle" fill="#5eead4" font-size="11.5" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" letter-spacing="1.4">PRIVATE TAILSCALE MESH · NO PUBLIC RELAY</text>
+
+              <!-- Connector Paths -->
+              <path id="linkLeft" d="M 244 140 C 290 140, 315 140, 366 140" fill="none" stroke="rgba(148,163,184,0.3)" stroke-width="2.5"/>
+              <path id="linkRight" d="M 594 140 C 645 140, 670 140, 716 140" fill="none" stroke="rgba(148,163,184,0.3)" stroke-width="2.5"/>
+              <path class="flow-pulse" d="M 244 140 L 716 140" fill="none" stroke="url(#meshGrad)" stroke-width="3" stroke-dasharray="10 14" stroke-linecap="round"/>
+
+              <!-- Node 1: Android 15 Client -->
+              <g transform="translate(36,72)">
+                <rect width="208" height="136" rx="18" fill="#121726" stroke="rgba(56,189,248,0.45)" stroke-width="1.5"/>
+                <rect x="18" y="18" width="34" height="34" rx="10" fill="rgba(56,189,248,0.14)"/>
+                <rect x="29" y="25" width="12" height="20" rx="2.5" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+                <circle cx="35" cy="41.5" r="1" fill="#38bdf8"/>
+                <text x="64" y="33" fill="#f1f5f9" font-size="14" font-weight="600">Android 客户端</text>
+                <text x="64" y="50" fill="#94a3b8" font-size="11">原生 View · 无 WebView</text>
+                <line x1="18" y1="68" x2="190" y2="68" stroke="rgba(148,163,184,0.14)"/>
+                <text x="18" y="89" fill="#cbd5e1" font-size="11.5">• Keystore + AES-GCM 加密</text>
+                <text x="18" y="108" fill="#cbd5e1" font-size="11.5">• 最多 3 条离线只读收藏</text>
+                <text x="18" y="126" fill="#7dd3fc" font-size="10.5" font-family="ui-monospace, Consolas, monospace">Android 8.0+ / API 35 Tested</text>
+              </g>
+
+              <!-- Node 2: Tailscale HTTPS Tunnel -->
+              <g transform="translate(366,80)">
+                <rect width="228" height="120" rx="18" fill="#0f1b24" stroke="rgba(94,234,212,0.55)" stroke-width="1.5" filter="url(#softNodeGlow)"/>
+                <circle cx="34" cy="36" r="14" fill="rgba(94,234,212,0.15)"/>
+                <path d="M29 36h10m-5-5v10" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+                <text x="58" y="33" fill="#ecfeff" font-size="14" font-weight="600">Tailscale Serve</text>
+                <text x="58" y="50" fill="#5eead4" font-size="11" font-family="ui-monospace, Consolas, monospace">HTTPS :8443 → :47821</text>
+                <line x1="18" y1="66" x2="210" y2="66" stroke="rgba(94,234,212,0.18)"/>
+                <text x="114" y="86" text-anchor="middle" fill="#cbd5e1" font-size="11.5">点对点 WireGuard 加密私网</text>
+                <text x="114" y="105" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="ui-monospace, Consolas, monospace" id="topoBadgeText">ETag / 304 · 32 条/页增量</text>
+              </g>
+
+              <!-- Node 3: Windows Host Gateway -->
+              <g transform="translate(716,60)">
+                <rect width="208" height="160" rx="18" fill="#121726" stroke="rgba(167,139,250,0.45)" stroke-width="1.5"/>
+                <rect x="18" y="16" width="34" height="34" rx="10" fill="rgba(167,139,250,0.14)"/>
+                <path d="M27 26h16v12H27zm5 16h6" fill="none" stroke="#c4b5fd" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="64" y="31" fill="#f1f5f9" font-size="14" font-weight="600">Windows 网关</text>
+                <text x="64" y="48" fill="#c4b5fd" font-size="11" font-family="ui-monospace, Consolas, monospace">127.0.0.1:47821 (Go)</text>
+                <line x1="18" y1="64" x2="190" y2="64" stroke="rgba(148,163,184,0.14)"/>
+                <text x="18" y="84" fill="#cbd5e1" font-size="11.5">• Codex · rollout-*.jsonl</text>
+                <text x="18" y="103" fill="#cbd5e1" font-size="11.5">• Antigravity · transcript.jsonl</text>
+                <text x="18" y="122" fill="#cbd5e1" font-size="11.5">• DSH · session.vN.jsonl[.zstd]</text>
+                <text x="18" y="143" fill="#a78bfa" font-size="10.5" font-family="ui-monospace, Consolas, monospace">授权仅内存 · 重启即失效</text>
+              </g>
+
+              <!-- Blocked cloud marker -->
+              <g transform="translate(480,225)">
+                <text text-anchor="middle" fill="#64748b" font-size="11" font-family="ui-monospace, Consolas, monospace">✕ 无第三方云服务器 · ✕ 无对话遥测 · ✕ 不修改原始日志</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="topo-detail" id="topoDetail">
+            <strong>历史读取 · ETag 304</strong>：前台会话页约 <code>1.3s</code>、其他页面约 <code>3.1s</code> 检查更新，未变返回 <code>304</code>；按字节游标反向分页（每页 32 条，单会话保留 320 条原始记录），不建持久化全文索引。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real Screenshot Gallery -->
+    <section class="section" id="gallery">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">ANDROID 15 NATIVE RENDERS</span>
+          <h2>三套原生界面，保留各自的工作流</h2>
+          <p>以下均为仓库实机测试渲染图（演示数据），不是远程桌面画面。点击任意图片可放大细看。</p>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="shot-card" data-full="./assets/AliceIsWatching.png" data-caption="Android 15 原生界面测试渲染（演示数据）：Codex、Antigravity 与 DeepSeek Harness 三套独立阅读流。">
+            <img src="./assets/AliceIsWatching.png" alt="Android 15 三套 Agent 原生会话界面演示" loading="lazy" width="1300" height="876">
+            <figcaption>
+              <strong>三套工作流原生渲染</strong>
+              <span>Codex 代码差异 · Antigravity 产物卡 · DSH 清单与交付</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-full="./assets/Controls.png" data-caption="模型、推理强度（Ultra）、权限审批与单轮速度（Fast / priority）控制面板（本地演示）。">
+            <img src="./assets/Controls.png" alt="模型推理强度、权限审批与单轮速度菜单" loading="lazy" width="1300" height="876">
+            <figcaption>
+              <strong>推理档位与速度独立控制</strong>
+              <span>GPT-6.3 Astra Ultra · 按需审批 · 单轮 Fast</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-full="./assets/Commands.png" data-caption="斜杠命令候选自动收窄、Antigravity 任务进度反馈与 DSH 轮次 token 记录（本地演示）。">
+            <img src="./assets/Commands.png" alt="斜杠候选列表、Antigravity 任务进度与 DSH 轮次" loading="lazy" width="1300" height="876">
+            <figcaption>
+              <strong>命令候选与轮次定位</strong>
+              <span>/model /permissions /tasks · DSH 轮次与用量</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-full="./assets/Continuity.png" data-caption="合成数据：待审批卡片、电脑交接定位第 24 轮，以及页面重建后精准恢复第 26 轮阅读位置与草稿。">
+            <img src="./assets/Continuity.png" alt="审批提醒、电脑交接定位与阅读进度恢复" loading="lazy" width="1300" height="876">
+            <figcaption>
+              <strong>审批、电脑交接与断点续读</strong>
+              <span>15 分钟有效交接 · 锚点位置恢复 · 草稿独立保存</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- Agent Capability Matrix & Auto-Discovery -->
+    <section class="section" id="capabilities">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">DISCOVERY &amp; BOUNDARIES</span>
+          <h2>自动发现范围与真实能力边界</h2>
+          <p>自动发现<strong>只开通历史阅读</strong>；文件、Git、续聊与审批均需在电脑端显式配置 <code>projects.json</code> 才开放。</p>
+        </div>
+
+        <div class="bento-3">
+          <article class="agent-card">
+            <div class="card-head">
+              <img src="./assets/codex.png" width="38" height="38" alt="Codex">
+              <div>
+                <h3>Codex</h3>
+                <span class="mono tag-sub">rollout-*.jsonl</span>
+              </div>
+            </div>
+            <p class="card-desc">自动识别 <code>%USERPROFILE%\.codex</code> 及 <code>CODEX_HOME</code> 的活跃与归档会话。</p>
+            <ul class="cap-list">
+              <li class="ok">查看历史、工具轨迹、Git 暂存/未暂存差异</li>
+              <li class="ok">显式开启后可按权限续接原线程、处理命令审批</li>
+              <li class="ok"><code>/mo</code> · <code>/permissions</code> · <code>/speed</code> · <code>/status</code></li>
+              <li class="limit">不代批网络/越界/持久策略；桌面运行中暂停续接</li>
+            </ul>
+          </article>
+
+          <article class="agent-card">
+            <div class="card-head">
+              <img src="./assets/anti.png" width="38" height="38" alt="Antigravity">
+              <div>
+                <h3>Antigravity</h3>
+                <span class="mono tag-sub">App / IDE / CLI</span>
+              </div>
+            </div>
+            <p class="card-desc">自动识别 <code>.gemini\{antigravity,antigravity-ide,antigravity-cli}\brain</code>，不重复计入 full 日志。</p>
+            <ul class="cap-list">
+              <li class="ok">阅读会话与 <code>task.md</code>、<code>implementation_plan.md</code>、<code>walkthrough.md</code></li>
+              <li class="ok">配置工作区 Hook 后向运行中会话排队补充要求</li>
+              <li class="ok"><code>/tasks</code> · <code>/plan</code> · <code>/walkthrough</code> · <code>@impl</code></li>
+              <li class="limit">不唤醒空闲 App 会话；不写回产物文件</li>
+            </ul>
+          </article>
+
+          <article class="agent-card">
+            <div class="card-head">
+              <img src="./assets/dsh.png" width="38" height="38" alt="DeepSeek Harness">
+              <div>
+                <h3>DeepSeek Harness</h3>
+                <span class="mono tag-sub">JSONL &amp; Zstandard</span>
+              </div>
+            </div>
+            <p class="card-desc">识别 <code>.dsh</code>、<code>DSH_HOME</code> 与隔离版目录，流式解码 <code>.zstd</code>（窗口上限 64 MiB）。</p>
+            <ul class="cap-list">
+              <li class="ok">读取原生事件、最后一次清单（≤100 项）与交付物（≤64 个）</li>
+              <li class="ok">查看最近 48 轮步骤、工具次数、失败与 token 用量</li>
+              <li class="ok"><code>/todo</code> · <code>/deliverables</code> · <code>/turns</code> · <code>/web</code></li>
+              <li class="limit">不落盘明文副本；发送与审批回到官方 Web 或 DSH Go</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="metrics-bar">
+          <div>
+            <strong class="mono">192 条/批</strong>
+            <span>后台索引分批同步</span>
+          </div>
+          <div>
+            <strong class="mono">16 / 160</strong>
+            <span>跨会话搜索每批 / 上限</span>
+          </div>
+          <div>
+            <strong class="mono">64 MiB</strong>
+            <span>Zstd 流式解码窗口上限</span>
+          </div>
+          <div>
+            <strong class="mono">12 位 · 10 min</strong>
+            <span>一次性配对码（≤8 次）</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3-Step Setup -->
+    <section class="section" id="setup">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">QUICK START</span>
+          <h2>三步完成私网配对</h2>
+          <p>无需管理员权限，无需公网端口映射，也无需提前编写 JSON 配置。</p>
+        </div>
+
+        <div class="steps-grid">
+          <div class="step-card">
+            <span class="step-num mono">01</span>
+            <h3>启动 Windows Host</h3>
+            <p>解压后双击 <code>AliceIsWatchingHost.exe</code>。窗口自动索引最近会话、补齐旧记录，并显示 12 位一次性配对码。</p>
+          </div>
+
+          <div class="step-card">
+            <span class="step-num mono">02</span>
+            <h3>开启 Tailscale HTTPS 转发</h3>
+            <p>确认电脑与手机已连入同一 Tailscale 网络、端口 8443 空闲，然后运行：</p>
+            <div class="code-copy-box">
+              <code id="tailscaleCmd">tailscale serve --https=8443 http://127.0.0.1:47821</code>
+              <button class="copy-btn" type="button" data-copy-target="tailscaleCmd">复制</button>
+            </div>
+          </div>
+
+          <div class="step-card">
+            <span class="step-num mono">03</span>
+            <h3>手机端配对直连</h3>
+            <p>安装 <code>AliceIsWatching.apk</code>，打开「连接」，填写上一步输出的 HTTPS 根地址（含端口）与 12 位配对码即可阅读。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Real Release Downloads (v1.2) -->
+    <section class="section" id="downloads">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">OFFICIAL RELEASE · v1.2</span>
+          <h2>下载发行文件与校验值</h2>
+          <p>所有文件直连 GitHub 官方 Release。首次使用推荐下载完整压缩包 <code>AliceIsWatching.zip</code>，并核对 <code>SHA256SUMS.txt</code>。</p>
+        </div>
+
+        <div class="download-grid">
+          <article class="dl-card dl-card--featured">
+            <div class="dl-top">
+              <span class="dl-badge">推荐 · 完整包</span>
+              <span class="mono dl-size">5.12 MB</span>
+            </div>
+            <h3>AliceIsWatching.zip</h3>
+            <p>含 Windows x64 Host、Android 8.0+ APK、完整源码与说明文档。</p>
+            <div class="hash-row">
+              <span class="mono" title="fb542da33cba08044cc5fbf41132ab190944b54c17e7724449c64bb7d8b862df">sha256: fb542da3…d8b862df</span>
+              <button class="copy-btn" type="button" data-copy-text="fb542da33cba08044cc5fbf41132ab190944b54c17e7724449c64bb7d8b862df">复制哈希</button>
+            </div>
+            <a class="btn btn-primary btn-block" href="https://github.com/thomasthzh/AliceIsWatching/releases/download/v1.2/AliceIsWatching.zip" target="_blank" rel="noopener noreferrer">下载完整包</a>
+          </article>
+
+          <article class="dl-card">
+            <div class="dl-top">
+              <span class="dl-badge dl-badge--subtle">Windows x64</span>
+              <span class="mono dl-size">7.85 MB</span>
+            </div>
+            <h3>AliceIsWatchingHost.exe</h3>
+            <p>免配置本机网关，Go 编译。未做商业代码签名，请核对哈希后运行。</p>
+            <div class="hash-row">
+              <span class="mono" title="d09631eb470619e0e70914e2c40d0f070cabeddd11ba3efb294786857886a40e">sha256: d09631eb…7886a40e</span>
+              <button class="copy-btn" type="button" data-copy-text="d09631eb470619e0e70914e2c40d0f070cabeddd11ba3efb294786857886a40e">复制哈希</button>
+            </div>
+            <a class="btn btn-secondary btn-block" href="https://github.com/thomasthzh/AliceIsWatching/releases/download/v1.2/AliceIsWatchingHost.exe" target="_blank" rel="noopener noreferrer">下载 EXE</a>
+          </article>
+
+          <article class="dl-card">
+            <div class="dl-top">
+              <span class="dl-badge dl-badge--subtle">Android 8.0+</span>
+              <span class="mono dl-size">428.7 KB</span>
+            </div>
+            <h3>AliceIsWatching.apk</h3>
+            <p>轻量原生 View 应用，无 WebView，未配对时自带三大工作流离线演示。</p>
+            <div class="hash-row">
+              <span class="mono" title="3e20335e06a24eba8a78f35a32f97dbe5de3a1ce28176a9229d168062f278d3c">sha256: 3e20335e…f278d3c</span>
+              <button class="copy-btn" type="button" data-copy-text="3e20335e06a24eba8a78f35a32f97dbe5de3a1ce28176a9229d168062f278d3c">复制哈希</button>
+            </div>
+            <a class="btn btn-secondary btn-block" href="https://github.com/thomasthzh/AliceIsWatching/releases/download/v1.2/AliceIsWatching.apk" target="_blank" rel="noopener noreferrer">下载 APK</a>
+          </article>
+
+          <article class="dl-card">
+            <div class="dl-top">
+              <span class="dl-badge dl-badge--subtle">Integrity</span>
+              <span class="mono dl-size">262 B</span>
+            </div>
+            <h3>SHA256SUMS.txt</h3>
+            <p>官方发布的完整性校验清单，可在 PowerShell 或终端核验全部二进制。</p>
+            <div class="hash-row">
+              <span class="mono" title="d21e4d18b01402499140c30d0fc1bf3b0075d7d1524c5a8afb5da25c544dd59a">sha256: d21e4d18…544dd59a</span>
+              <button class="copy-btn" type="button" data-copy-text="d21e4d18b01402499140c30d0fc1bf3b0075d7d1524c5a8afb5da25c544dd59a">复制哈希</button>
+            </div>
+            <a class="btn btn-ghost btn-block" href="https://github.com/thomasthzh/AliceIsWatching/releases/download/v1.2/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">下载校验清单</a>
+          </article>
+        </div>
+
+        <div class="release-note-row">
+          <a href="https://github.com/thomasthzh/AliceIsWatching/releases/tag/v1.2" target="_blank" rel="noopener noreferrer">前往 GitHub Releases v1.2 查看完整更新日志与源码构建说明 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Honest Privacy & Verification Notice -->
+    <section class="section section--compact">
+      <div class="container">
+        <div class="privacy-panel">
+          <div class="privacy-icon" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+          </div>
+          <div class="privacy-body">
+            <h3>隐私边界与诚实验证声明</h3>
+            <p>
+              <strong>无云端中继，对话不上传仓库。</strong> 本应用不内置遥测或第三方中继，签名私钥不在交付包中；手机端使用 Android Keystore + AES-GCM 加密凭据、草稿与最多 3 条离线收藏，网关授权仅保存在内存并在重启后失效。
+            </p>
+            <p class="privacy-sub">
+              已通过 Go 单元测试、Windows 无配置启动与配对烟测、Android 15 Robolectric 原生渲染（340/412 dp）、2,025 会话分批同步与 64 MiB+ DSH Zstd 合成测试。真机 Keystore 持久化、软键盘体验、Wi-Fi/蜂窝切换与真实模型续接仍建议按自己环境实测确认。独立客户端，非三家官方移动版。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="./assets/AliceIsWatching.svg" width="28" height="28" alt="">
+        <div>
+          <strong>AliceIsWatching · 爱丽丝在看着你</strong>
+          <span>本地优先 · Tailscale 私网 · 零云端中继</span>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/thomasthzh/AliceIsWatching" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/thomasthzh/AliceIsWatching/releases/tag/v1.2" target="_blank" rel="noopener noreferrer">v1.2 Release</a>
+        <a href="https://profile.thomasthzh.top/" target="_blank" rel="noopener noreferrer">THZH Profile</a>
+        <a href="https://thomasthzh.github.io/" target="_blank" rel="noopener noreferrer">GitHub Pages Hub</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="截图放大预览">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="关闭预览">×</button>
+    <button class="lightbox-nav lightbox-prev" id="lightboxPrev" type="button" aria-label="上一张">‹</button>
+    <figure class="lightbox-figure">
+      <img id="lightboxImg" src="./assets/AliceIsWatching.png" alt="">
+      <figcaption id="lightboxCaption"></figcaption>
+    </figure>
+    <button class="lightbox-nav lightbox-next" id="lightboxNext" type="button" aria-label="下一张">›</button>
+  </div>
+
+  <!-- Toast feedback -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
