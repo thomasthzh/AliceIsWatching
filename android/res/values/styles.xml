@@ -1,11 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="night">#19203B</color>
+    <color name="night">#0E1015</color>
     <style name="Alice" parent="android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#101115</item>
-        <item name="android:statusBarColor">#101115</item>
-        <item name="android:navigationBarColor">#101115</item>
-        <item name="android:colorAccent">#79EDDD</item>
-        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#0E1015</item>
+        <item name="android:statusBarColor">#0E1015</item>
+        <item name="android:navigationBarColor">#0E1015</item>
+        <item name="android:colorAccent">#74E3C2</item>
+        <item name="android:fontFamily">sans-serif</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>

@@ -21,15 +21,14 @@ import org.json.*;
 @Config(manifest=Config.NONE,sdk=35,qualifiers="zh-rCN-w412dp-h892dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class MobileTest {
-  @org.junit.Before public void loadApkImages()throws IOException{
-    // Config.NONE has no packaged AssetManager. Use the very same PNGs aapt2 links.
-    String base="AliceIsWatching/android/";
-    String[] files={"res/drawable-nodpi/alice.png","assets/codex.png","assets/anti.png","assets/dsh.png"};
-    String[] names={"logo","cd","ag","whale"};
-    for(int i=0;i<files.length;i++){
-      byte[] raw=java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(base+files[i]));Bitmap b=BitmapFactory.decodeByteArray(raw,0,raw.length);assertNotNull(files[i],b);assertTrue(b.getWidth()>=192);
-      Marks.images.put(names[i],b);
-    }
+  @org.junit.Before public void verifyPureVectorMarks(){
+    // P0-01: Marks are 100% pure cubic-Bezier vector marks (zero PNG/Bitmap preloading).
+    assertEquals("alice", Marks.canonical("logo"));
+    assertEquals("codex", Marks.canonical("Codex"));
+    assertEquals("antigravity", Marks.canonical("Antigravity"));
+    assertEquals("dsh", Marks.canonical("DSH"));
+    assertEquals("unknown", Marks.canonical("mystery_engine"));
+    assertTrue(IconGlyph.count() >= 64);
   }
   Bitmap board;
   Main a;

@@ -1,0 +1,39 @@
+{
+  "version": "2.1.0",
+  "srgbThreshold": 0.04045,
+  "rounding": "none",
+  "minTextContrast": 4.5,
+  "minGraphicContrast": 3.0,
+  "palettes": ["shell", "codex", "antigravity", "dsh", "dshDark", "unknown"],
+  "perPaletteChecks": [
+    { "id": "ink_on_bg", "fg": "ink", "bg": ["bg"], "min": 4.5, "kind": "text" },
+    { "id": "ink_on_surface", "fg": "ink", "bg": ["bg", "surface"], "min": 4.5, "kind": "text" },
+    { "id": "ink_on_elevated", "fg": "ink", "bg": ["bg", "surface", "elevated"], "min": 4.5, "kind": "text" },
+    { "id": "ink_on_bubble", "fg": "ink", "bg": ["bg", "surface", "bubble"], "min": 4.5, "kind": "text" },
+    { "id": "muted_on_bg", "fg": "muted", "bg": ["bg"], "min": 4.5, "kind": "text" },
+    { "id": "muted_on_surface", "fg": "muted", "bg": ["bg", "surface"], "min": 4.5, "kind": "text" },
+    { "id": "muted_on_elevated", "fg": "muted", "bg": ["bg", "surface", "elevated"], "min": 4.5, "kind": "text" },
+    { "id": "muted_on_bubble", "fg": "muted", "bg": ["bg", "surface", "bubble"], "min": 4.5, "kind": "text" },
+    { "id": "accent_on_bg", "fg": "accent", "bg": ["bg"], "min": 4.5, "kind": "text" },
+    { "id": "accent_on_surface", "fg": "accent", "bg": ["bg", "surface"], "min": 4.5, "kind": "text" },
+    { "id": "accentInk_on_accent", "fg": "accentInk", "bg": ["bg", "accent"], "min": 4.5, "kind": "text" },
+    { "id": "info_on_infoBg", "fg": "info", "bg": ["bg", "infoBg"], "min": 4.5, "kind": "text" },
+    { "id": "warn_on_warnBg", "fg": "warn", "bg": ["bg", "warnBg"], "min": 4.5, "kind": "text" },
+    { "id": "danger_on_dangerBg", "fg": "danger", "bg": ["bg", "dangerBg"], "min": 4.5, "kind": "text" },
+    { "id": "success_on_successBg", "fg": "success", "bg": ["bg", "successBg"], "min": 4.5, "kind": "text" },
+    { "id": "diffAdd_on_diffAddBg", "fg": "diffAddText", "bg": ["bg", "diffAddBg"], "min": 4.5, "kind": "text" },
+    { "id": "diffDel_on_diffDelBg", "fg": "diffDelText", "bg": ["bg", "diffDelBg"], "min": 4.5, "kind": "text" },
+    { "id": "diffHunk_on_diffHunkBg", "fg": "diffHunkText", "bg": ["bg", "diffHunkBg"], "min": 4.5, "kind": "text" },
+    { "id": "edgeStrong_on_bg", "fg": "edgeStrong", "bg": ["bg"], "min": 3.0, "kind": "graphic" },
+    { "id": "edgeStrong_on_surface", "fg": "edgeStrong", "bg": ["bg", "surface"], "min": 3.0, "kind": "graphic" },
+    { "id": "focusRing_on_bg", "fg": "focusRing", "bg": ["bg"], "min": 3.0, "kind": "graphic" },
+    { "id": "focusRing_on_surface", "fg": "focusRing", "bg": ["bg", "surface"], "min": 3.0, "kind": "graphic" },
+    { "id": "ink_on_rimCompositedSurface", "fg": "ink", "bg": ["bg", "surface", "rimHighlight"], "min": 4.5, "kind": "text" },
+    { "id": "muted_on_rimCompositedSurface", "fg": "muted", "bg": ["bg", "surface", "rimHighlight"], "min": 4.5, "kind": "text" }
+  ],
+  "qrInvariant": {
+    "fg": "#000000",
+    "bg": "#FFFFFF",
+    "min": 21.0
+  }
+}

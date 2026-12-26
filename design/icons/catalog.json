@@ -1,0 +1,1041 @@
+{
+  "schema": 2,
+  "version": "2.1.0",
+  "grid": 24,
+  "strokeWidth": 1.75,
+  "kappa": 0.55228475,
+  "fallback": "unknown_mark",
+  "icons": {
+    "alert": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12 3.2 L 20.8 19.4 Q 21.3 20.4 20.2 20.4 H 3.8 Q 2.7 20.4 3.2 19.4 Z",
+            "M 12 9.2 V 13.8"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12 17.1 1.15"]
+        }
+      ]
+    },
+    "arrow_down": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12 4.5 V 19.2",
+            "M 6.2 13.5 L 12 19.3 L 17.8 13.5"
+          ]
+        }
+      ]
+    },
+    "arrow_up": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12 19.5 V 4.8",
+            "M 6.2 10.5 L 12 4.7 L 17.8 10.5"
+          ]
+        }
+      ]
+    },
+    "back": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 19.2 12 H 5.0",
+            "M 11.4 5.6 L 5.0 12 L 11.4 18.4"
+          ]
+        }
+      ]
+    },
+    "bolt": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 13.4 2.8 L 5.6 13.0 H 11.8 L 10.6 21.2 L 18.4 11.0 H 12.2 Z"
+          ]
+        }
+      ]
+    },
+    "book": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.5 3.0 20.5 21.0 2.8",
+            "M 7.5 3.2 V 20.8",
+            "M 10.8 8.0 H 17.0",
+            "M 10.8 12.0 H 17.0",
+            "M 10.8 16.0 H 14.8"
+          ]
+        }
+      ]
+    },
+    "branch": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 6.5 6.0 2.3",
+            "circle 6.5 18.0 2.3",
+            "circle 17.5 8.0 2.3",
+            "M 6.5 8.3 V 15.7",
+            "M 17.5 10.3 C 17.5 14.5 14.0 16.0 8.8 16.0"
+          ]
+        }
+      ]
+    },
+    "bridge_frozen": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.0 16.5 H 7.2",
+            "M 16.8 16.5 H 21.0",
+            "M 9.5 4.8 V 19.2",
+            "M 14.5 4.8 V 19.2",
+            "M 9.5 9.0 H 14.5",
+            "M 9.5 15.0 H 14.5"
+          ]
+        }
+      ]
+    },
+    "bridge_live": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.0 16.5 C 6.2 8.2 17.8 8.2 21.0 16.5",
+            "M 3.0 16.5 H 21.0",
+            "M 7.8 11.4 V 16.5",
+            "M 16.2 11.4 V 16.5"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "accent",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12.0 6.5 1.5"]
+        }
+      ]
+    },
+    "bridge_offline": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.0 13.5 C 5.6 10.0 8.2 10.2 9.6 13.2 L 10.4 16.8",
+            "M 21.0 13.5 C 18.4 10.0 15.8 10.2 14.4 13.2 L 13.6 16.8",
+            "M 3.0 18.5 H 8.2",
+            "M 15.8 18.5 H 21.0"
+          ]
+        }
+      ]
+    },
+    "broken_arc": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 4.5 12.0 C 4.5 7.8579 7.8579 4.5 12.0 4.5 C 14.4 4.5 16.5 5.6 17.9 7.3",
+            "M 19.5 12.0 C 19.5 16.1421 16.1421 19.5 12.0 19.5 C 9.6 19.5 7.5 18.4 6.1 16.7",
+            "M 14.8 9.2 L 9.2 14.8"
+          ]
+        }
+      ]
+    },
+    "chats": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 7.2 17.5 L 3.8 20.5 V 7.0 C 3.8 4.8 5.4 3.4 7.6 3.4 H 16.6 C 18.8 3.4 20.4 4.8 20.4 7.0 V 13.9 C 20.4 16.1 18.8 17.5 16.6 17.5 Z",
+            "M 8.0 8.8 H 16.0",
+            "M 8.0 12.6 H 13.2"
+          ]
+        }
+      ]
+    },
+    "check": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 4.8 12.6 L 9.8 17.6 L 19.4 6.8"
+          ]
+        }
+      ]
+    },
+    "check_circle": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 12 12 8.5",
+            "M 8.2 12.2 L 10.9 14.9 L 16.2 9.2"
+          ]
+        }
+      ]
+    },
+    "chevron_down": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["M 6.0 9.2 L 12.0 15.2 L 18.0 9.2"]
+        }
+      ]
+    },
+    "chevron_right": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["M 9.2 6.0 L 15.2 12.0 L 9.2 18.0"]
+        }
+      ]
+    },
+    "circle_outline": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["circle 12 12 8.5"]
+        }
+      ]
+    },
+    "clock": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 12 12 8.5",
+            "M 12 7.2 V 12.2 L 15.4 14.4"
+          ]
+        }
+      ]
+    },
+    "close": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 6.2 6.2 L 17.8 17.8",
+            "M 17.8 6.2 L 6.2 17.8"
+          ]
+        }
+      ]
+    },
+    "copy": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 8.4 8.4 20.6 20.6 2.6",
+            "M 5.4 15.6 H 4.8 C 3.9 15.6 3.4 15.0 3.4 14.1 V 4.8 C 3.4 3.9 3.9 3.4 4.8 3.4 H 14.1 C 15.0 3.4 15.6 3.9 15.6 4.8 V 5.4"
+          ]
+        }
+      ]
+    },
+    "cross_circle": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 12 12 8.5",
+            "M 9.0 9.0 L 15.0 15.0",
+            "M 15.0 9.0 L 9.0 15.0"
+          ]
+        }
+      ]
+    },
+    "dashed_ring": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 9.0 4.0 C 10.9 3.3 13.1 3.3 15.0 4.0",
+            "M 18.8 6.9 C 20.0 8.5 20.6 10.5 20.5 12.5",
+            "M 18.8 17.1 C 17.5 18.8 15.6 20.0 13.5 20.4",
+            "M 9.0 20.0 C 7.1 19.3 5.5 17.9 4.5 16.0",
+            "M 3.6 11.2 C 3.8 9.1 4.8 7.2 6.3 5.8"
+          ]
+        }
+      ]
+    },
+    "diff_badge": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.2 3.2 20.8 20.8 3.2",
+            "M 12.0 6.5 V 12.5",
+            "M 9.0 9.5 H 15.0",
+            "M 9.0 16.5 H 15.0"
+          ]
+        }
+      ]
+    },
+    "dot_unread": {
+      "layers": [
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12 12 4.2"]
+        }
+      ]
+    },
+    "down": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["M 6.0 9.2 L 12.0 15.2 L 18.0 9.2"]
+        }
+      ]
+    },
+    "external_link": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 14.0 4.2 H 19.8 V 10.0",
+            "M 11.2 12.8 L 19.6 4.4",
+            "M 18.2 14.0 V 18.0 C 18.2 19.2 17.2 20.2 16.0 20.2 H 6.0 C 4.8 20.2 3.8 19.2 3.8 18.0 V 8.0 C 3.8 6.8 4.8 5.8 6.0 5.8 H 10.0"
+          ]
+        }
+      ]
+    },
+    "eye_readonly": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 2.6 12.0 C 5.2 7.2 8.5 5.6 12.0 5.6 C 15.5 5.6 18.8 7.2 21.4 12.0 C 18.8 16.8 15.5 18.4 12.0 18.4 C 8.5 18.4 5.2 16.8 2.6 12.0 Z",
+            "circle 12 12 2.8"
+          ]
+        }
+      ]
+    },
+    "file": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 5.4 3.0 H 13.8 L 19.0 8.2 V 20.6 C 19.0 21.1 18.6 21.4 18.1 21.4 H 5.4 C 4.9 21.4 4.6 21.1 4.6 20.6 V 3.8 C 4.6 3.3 4.9 3.0 5.4 3.0 Z",
+            "M 13.6 3.2 V 8.4 H 18.8",
+            "M 8.4 13.2 H 15.2",
+            "M 8.4 16.8 H 13.2"
+          ]
+        }
+      ]
+    },
+    "files": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.0 7.2 C 3.0 5.8 4.0 4.8 5.4 4.8 H 9.6 L 11.8 7.0 H 18.6 C 20.0 7.0 21.0 8.0 21.0 9.4 V 17.6 C 21.0 19.0 20.0 20.0 18.6 20.0 H 5.4 C 4.0 20.0 3.0 19.0 3.0 17.6 Z"
+          ]
+        }
+      ]
+    },
+    "filter": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.6 5.2 H 20.4 L 14.0 12.4 V 18.4 L 10.0 20.2 V 12.4 Z"
+          ]
+        }
+      ]
+    },
+    "fleet": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 2.8 4.0 12.2 12.2 2.2",
+            "rr 11.8 11.8 21.2 20.0 2.2",
+            "M 7.5 15.2 V 17.8 C 7.5 18.5 8.0 19.0 8.7 19.0 H 10.2",
+            "M 16.5 8.8 V 6.2 C 16.5 5.5 16.0 5.0 15.3 5.0 H 13.8"
+          ]
+        }
+      ]
+    },
+    "folder_open": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.0 17.6 V 6.4 C 3.0 5.4 3.8 4.6 4.8 4.6 H 9.2 L 11.2 6.8 H 18.0 C 19.0 6.8 19.8 7.6 19.8 8.6 V 10.2",
+            "M 3.0 17.6 L 5.2 11.2 H 21.0 L 18.8 18.4 C 18.6 19.1 18.0 19.6 17.2 19.6 H 4.8 C 3.6 19.6 2.8 18.7 3.0 17.6 Z"
+          ]
+        }
+      ]
+    },
+    "go": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["M 9.2 6.0 L 15.2 12.0 L 9.2 18.0"]
+        }
+      ]
+    },
+    "hook": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 13.0 6.2 2.4",
+            "M 13.0 8.6 V 15.8 C 13.0 18.6 10.8 20.4 8.4 20.4 C 6.0 20.4 4.6 18.6 4.6 16.2 V 14.4",
+            "M 10.6 13.0 L 13.0 15.4"
+          ]
+        }
+      ]
+    },
+    "key": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 8.0 14.5 4.0",
+            "M 11.0 11.5 L 19.8 4.2",
+            "M 16.2 7.2 L 18.8 9.8",
+            "M 18.6 5.2 L 20.8 7.4"
+          ]
+        }
+      ]
+    },
+    "link": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 2.8 4.2 21.2 16.4 2.6",
+            "M 8.2 20.2 H 15.8",
+            "M 12.0 16.4 V 20.2",
+            "circle 12.0 10.3 2.0"
+          ]
+        }
+      ]
+    },
+    "lock": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 5.0 11.0 19.0 20.6 2.6",
+            "M 8.2 11.0 V 7.4 C 8.2 5.0 9.9 3.4 12.0 3.4 C 14.1 3.4 15.8 5.0 15.8 7.4 V 11.0"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12.0 15.8 1.25"]
+        }
+      ]
+    },
+    "moon": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 19.4 14.6 C 17.8 15.6 15.8 15.9 13.8 15.3 C 10.5 14.4 8.5 11.1 9.3 7.8 C 9.7 6.2 10.7 4.9 12.0 4.0 C 7.7 4.2 4.2 7.7 4.2 12.1 C 4.2 16.6 7.8 20.2 12.3 20.2 C 15.7 20.2 18.6 18.0 19.6 14.9 Z"
+          ]
+        }
+      ]
+    },
+    "more": {
+      "layers": [
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "fill_circle 5.4 12.0 1.65",
+            "fill_circle 12.0 12.0 1.65",
+            "fill_circle 18.6 12.0 1.65"
+          ]
+        }
+      ]
+    },
+    "os_android": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 5.4 16.8 H 18.6 V 13.8 C 18.6 10.2 15.6 7.4 12.0 7.4 C 8.4 7.4 5.4 10.2 5.4 13.8 Z",
+            "M 8.6 8.2 L 6.6 4.8",
+            "M 15.4 8.2 L 17.4 4.8"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "fill_circle 9.4 12.5 1.0",
+            "fill_circle 14.6 12.5 1.0"
+          ]
+        }
+      ]
+    },
+    "os_lin": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.0 4.2 21.0 19.8 2.8",
+            "M 7.0 9.4 L 10.4 12.4 L 7.0 15.4",
+            "M 12.2 15.4 H 17.0"
+          ]
+        }
+      ]
+    },
+    "os_mac": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.8 4.4 20.2 15.8 2.2",
+            "M 2.4 18.8 H 21.6",
+            "M 10.2 18.8 H 13.8"
+          ]
+        }
+      ]
+    },
+    "os_unknown": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.2 4.2 20.8 16.4 2.6",
+            "M 9.0 20.0 H 15.0",
+            "M 10.2 8.8 C 10.2 7.6 11.0 6.9 12.1 6.9 C 13.2 6.9 14.0 7.6 14.0 8.6 C 14.0 9.6 13.0 10.1 12.2 10.7 C 12.0 10.9 12.0 11.3 12.0 11.8"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12.0 14.0 0.95"]
+        }
+      ]
+    },
+    "os_win": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.6 5.6 L 10.8 4.4 V 11.0 H 3.6 Z",
+            "M 13.2 4.0 L 20.4 3.0 V 11.0 H 13.2 Z",
+            "M 3.6 13.0 H 10.8 V 19.6 L 3.6 18.4 Z",
+            "M 13.2 13.0 H 20.4 V 21.0 L 13.2 20.0 Z"
+          ]
+        }
+      ]
+    },
+    "pen_control": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 4.4 19.6 L 5.6 14.8 L 16.0 4.4 C 16.8 3.6 18.0 3.6 18.8 4.4 L 19.6 5.2 C 20.4 6.0 20.4 7.2 19.6 8.0 L 9.2 18.4 Z",
+            "M 14.0 6.4 L 17.6 10.0"
+          ]
+        }
+      ]
+    },
+    "pin": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 9.0 4.0 H 15.0 L 14.2 9.4 L 17.4 12.6 V 14.2 H 6.6 V 12.6 L 9.8 9.4 Z",
+            "M 12.0 14.2 V 20.6"
+          ]
+        }
+      ]
+    },
+    "plan_doc": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 4.0 3.2 20.0 20.8 2.6",
+            "M 8.0 8.2 H 16.0",
+            "M 8.0 12.4 H 13.6",
+            "M 8.0 16.6 H 16.0",
+            "M 14.8 3.2 V 7.2 H 19.6"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "accent",
+          "alpha": 0.9,
+          "cmds": ["fill_circle 16.2 12.4 1.15"]
+        }
+      ]
+    },
+    "plus": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 4.6 12.0 H 19.4",
+            "M 12.0 4.6 V 19.4"
+          ]
+        }
+      ]
+    },
+    "qr": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.4 3.4 10.0 10.0 1.4",
+            "rr 14.0 3.4 20.6 10.0 1.4",
+            "rr 3.4 14.0 10.0 20.6 1.4",
+            "M 14.0 14.2 H 17.6 V 17.8",
+            "M 14.0 20.4 H 17.6",
+            "M 20.4 14.2 V 20.4"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "fill_circle 6.7 6.7 1.2",
+            "fill_circle 17.3 6.7 1.2",
+            "fill_circle 6.7 17.3 1.2"
+          ]
+        }
+      ]
+    },
+    "question_circle": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 12 12 8.5",
+            "M 9.6 9.5 C 9.6 8.1 10.7 7.1 12.1 7.1 C 13.5 7.1 14.5 8.0 14.5 9.2 C 14.5 10.6 13.1 11.2 12.2 12.0 C 12.0 12.3 12.0 12.8 12.0 13.4"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12.0 16.4 1.05"]
+        }
+      ]
+    },
+    "radio_empty": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["circle 12 12 8.0"]
+        }
+      ]
+    },
+    "radio_selected": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["circle 12 12 8.0"]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12 12 3.8"]
+        }
+      ]
+    },
+    "refresh": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 4.5 12.0 C 4.5 7.8579 7.8579 4.5 12.0 4.5 C 13.9891 4.5 15.8968 5.2902 17.3033 6.6967",
+            "M 17.3 3.4 V 6.7 H 14.0",
+            "M 19.5 12.0 C 19.5 16.1421 16.1421 19.5 12.0 19.5 C 10.0109 19.5 8.1032 18.7098 6.6967 17.3033",
+            "M 6.7 20.6 V 17.3 H 10.0"
+          ]
+        }
+      ]
+    },
+    "scan": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.6 8.2 V 4.8 C 3.6 4.0 4.2 3.6 5.0 3.6 H 8.2",
+            "M 15.8 3.6 H 19.0 C 19.8 3.6 20.4 4.0 20.4 4.8 V 8.2",
+            "M 3.6 15.8 V 19.2 C 3.6 20.0 4.2 20.4 5.0 20.4 H 8.2",
+            "M 15.8 20.4 H 19.0 C 19.8 20.4 20.4 20.0 20.4 19.2 V 15.8",
+            "M 6.0 12.0 H 18.0"
+          ]
+        }
+      ]
+    },
+    "search": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 10.8 10.8 6.6",
+            "M 15.6 15.6 L 20.2 20.2"
+          ]
+        }
+      ]
+    },
+    "send_plane": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.4 10.8 L 20.4 3.6 L 14.0 20.4 L 10.8 13.2 Z",
+            "M 10.8 13.2 L 20.2 3.8"
+          ]
+        }
+      ]
+    },
+    "share": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 3.8 19.0 C 4.4 12.6 8.8 9.8 18.4 9.8",
+            "M 13.6 5.0 L 18.8 9.8 L 13.6 14.6"
+          ]
+        }
+      ]
+    },
+    "shield": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12.0 3.0 L 19.4 5.8 V 11.4 C 19.4 16.0 16.2 19.4 12.0 21.0 C 7.8 19.4 4.6 16.0 4.6 11.4 V 5.8 Z",
+            "M 8.8 12.0 L 11.1 14.3 L 15.4 9.6"
+          ]
+        }
+      ]
+    },
+    "shield_alert": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12.0 3.0 L 19.4 5.8 V 11.4 C 19.4 16.0 16.2 19.4 12.0 21.0 C 7.8 19.4 4.6 16.0 4.6 11.4 V 5.8 Z",
+            "M 12.0 8.2 V 12.8"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12.0 16.0 1.1"]
+        }
+      ]
+    },
+    "spark": {
+      "layers": [
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "fillRule": "WINDING",
+          "cmds": [
+            "M 11.0 2.6 C 11.6 7.4 14.0 10.4 19.4 12.0 C 14.0 13.6 11.6 16.6 11.0 21.4 C 10.4 16.6 8.0 13.6 2.6 12.0 C 8.0 10.4 10.4 7.4 11.0 2.6 Z"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "accent",
+          "alpha": 0.9,
+          "cmds": ["fill_circle 18.8 5.2 1.8"]
+        }
+      ]
+    },
+    "split": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.0 3.8 21.0 20.2 3.0",
+            "M 13.6 4.0 V 20.0"
+          ]
+        }
+      ]
+    },
+    "stop": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 12 12 8.5",
+            "rr 8.8 8.8 15.2 15.2 1.2"
+          ]
+        }
+      ]
+    },
+    "sun": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "circle 12 12 4.2",
+            "M 12.0 3.0 V 5.0",
+            "M 12.0 19.0 V 21.0",
+            "M 3.0 12.0 H 5.0",
+            "M 19.0 12.0 H 21.0",
+            "M 5.6 5.6 L 7.0 7.0",
+            "M 17.0 17.0 L 18.4 18.4",
+            "M 18.4 5.6 L 17.0 7.0",
+            "M 7.0 17.0 L 5.6 18.4"
+          ]
+        }
+      ]
+    },
+    "task_doc": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 4.4 4.2 19.6 20.8 2.6",
+            "M 8.8 4.2 V 3.2 C 8.8 2.8 9.2 2.4 9.8 2.4 H 14.2 C 14.8 2.4 15.2 2.8 15.2 3.2 V 4.2",
+            "M 8.2 10.4 L 10.0 12.2 L 13.0 9.0",
+            "M 15.0 10.8 H 16.8",
+            "M 8.2 16.0 H 16.4"
+          ]
+        }
+      ]
+    },
+    "terminal": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.0 4.2 21.0 19.8 2.8",
+            "M 7.2 9.4 L 10.6 12.2 L 7.2 15.0",
+            "M 12.4 15.0 H 16.8"
+          ]
+        }
+      ]
+    },
+    "timeline_node": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12.0 3.0 V 8.0",
+            "M 12.0 16.0 V 21.0",
+            "circle 12 12 3.8"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "accent",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12 12 1.6"]
+        }
+      ]
+    },
+    "tray": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.2 4.2 20.8 19.8 2.8",
+            "M 3.4 13.8 H 8.2 L 9.8 16.4 H 14.2 L 15.8 13.8 H 20.6"
+          ]
+        }
+      ]
+    },
+    "unknown_mark": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 12.0 3.2 L 19.6 7.6 V 16.4 L 12.0 20.8 L 4.4 16.4 V 7.6 Z",
+            "M 9.8 9.6 C 9.8 8.2 10.8 7.3 12.1 7.3 C 13.4 7.3 14.3 8.1 14.3 9.3 C 14.3 10.5 13.0 11.1 12.2 11.9 C 12.0 12.2 12.0 12.7 12.0 13.2"
+          ]
+        },
+        {
+          "mode": "fill",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 12.0 16.0 1.05"]
+        }
+      ]
+    },
+    "walkthrough_doc": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "M 4.4 3.4 H 14.4 L 19.6 8.6 V 20.4 C 19.6 20.9 19.2 21.2 18.7 21.2 H 4.4 C 3.9 21.2 3.6 20.9 3.6 20.4 V 4.2 C 3.6 3.7 3.9 3.4 4.4 3.4 Z",
+            "M 14.2 3.6 V 8.8 H 19.4",
+            "M 7.8 14.4 L 10.2 16.8 L 15.4 11.4"
+          ]
+        }
+      ]
+    },
+    "work": {
+      "layers": [
+        {
+          "mode": "stroke",
+          "slot": "primary",
+          "alpha": 1.0,
+          "cmds": [
+            "rr 3.2 3.4 10.2 20.6 2.2",
+            "rr 13.4 3.4 20.8 10.4 2.2",
+            "rr 13.4 13.6 20.8 20.6 2.2"
+          ]
+        }
+      ]
+    }
+  }
+}

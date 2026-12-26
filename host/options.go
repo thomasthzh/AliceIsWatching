@@ -136,9 +136,13 @@ func catalog(ctx context.Context, p *Project, l Log) ([]Pick, error) {
 	default:
 		return nil, errors.New("目录正在读取，稍后再试")
 	}
+	codexBin, ok := resolveCodexBinary()
+	if !ok {
+		return nil, noCatalog
+	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "codex", "app-server", "--listen", "stdio://")
+	cmd := exec.CommandContext(ctx, codexBin, "app-server", "--listen", "stdio://")
 	cmd.Dir = p.Root
 	out, e := cmd.StdoutPipe()
 	if e != nil {

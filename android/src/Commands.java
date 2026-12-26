@@ -137,8 +137,8 @@ final class Commands {
             }else{
                 a.stretch(row,command);a.space(row,4);row.addView(a.text(e.hint,12,ui.muted,false));
             }
-            row.addView(a.text("  ↵",15,ui.accent,false));
-            a.action(row,()->pick(e),current?ui.bubble:0x00000000,10);rows.addView(row,W,a.dp(44));
+            row.addView(a.icon("chevron_right", ui.accent), a.dp(15), a.dp(15));
+            a.action(row, () -> pick(e), current ? ui.bubble : 0x00000000, 10); rows.addView(row, W, a.dp(Tokens.TOUCH_MIN_DP));
         }
         ViewGroup.LayoutParams lp=menu.getLayoutParams();
         int lines=a.root.getHeight()>0&&a.root.getHeight()<a.dp(510)?2:4;

@@ -99,7 +99,7 @@ final class Discover {
             JSONObject[] row=resolve(hit.optString("identity"));if(row==null)continue;
             JSONObject t=row[1];
             LinearLayout card=a.panel(),head=a.row();
-            head.addView(a.icon(Marks.icon(t.optString("agent")),SUB),a.dp(23),a.dp(23));a.space(head,8);
+            head.addView(a.brandMark(Presence.AgentKind.from(t.optString("agent")).markId, false), a.dp(23), a.dp(23)); a.space(head, 8);
             a.stretch(head,a.trim(a.text(row[0].optString("name")+"  /  "+t.optString("agent"),13,SUB,true),1));
             head.addView(a.text(hit.optString("role").equals("me")?"提问":hit.optString("role").equals("activity")?"工具":"回复",12,LIME,false));
             card.addView(head,W,H);a.gap(card,10);

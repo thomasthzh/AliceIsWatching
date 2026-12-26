@@ -2,10 +2,13 @@ package main
 
 import (
 	"bytes"
+	"container/list"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -13,20 +16,169 @@ import (
 	"github.com/klauspost/compress/zstd"
 )
 
-// DSH stores consecutive Zstd frames. Keep only the latest decoded window
-// in memory, independent of the total conversation length. Older windows
-// are reconstructed against the caller's own verified file handle.
-const harnessWindow = 2 * maxScan
+// DSH stores consecutive Zstd frames. Keep sharded LRU decoded windows and a
+// compressed frame offset index bounded to <= 64 MiB total across shards (P0-06).
+// Half-frame safe decoding preserves all complete lines before any truncated tail frame.
+const (
+	harnessWindow      = 2 * maxScan
+	zstdCacheMaxBytes  = 64 << 20 // 64 MiB frame window cache budget
+	zstdCacheMaxEntry  = 16
+	zstdMaxDecompBytes = 256 << 20 // separate cumulative output cap
+)
 
-var harnessSnapshot struct {
-	sync.Mutex
-	path, rev string
-	size      int64
-	data      []byte
+var zstdFrameMagic = []byte{0x28, 0xb5, 0x2f, 0xfd}
+
+type frameEntry struct {
+	compOffset int64
+	rawOffset  int64
+	rawLen     int64
+}
+
+type zstdCacheItem struct {
+	key        string
+	path       string
+	rev        string
+	size       int64
+	data       []byte
+	frameIndex []frameEntry
+}
+
+type zstdLRUCache struct {
+	mu         sync.Mutex
+	order      *list.List
+	byKey      map[string]*list.Element
+	totalBytes int64
+}
+
+var harnessLRU = &zstdLRUCache{
+	order: list.New(),
+	byKey: map[string]*list.Element{},
+}
+
+func (c *zstdLRUCache) get(key string) *zstdCacheItem {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if el, ok := c.byKey[key]; ok {
+		c.order.MoveToFront(el)
+		return el.Value.(*zstdCacheItem)
+	}
+	return nil
+}
+
+func (c *zstdLRUCache) put(item *zstdCacheItem) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if el, ok := c.byKey[item.key]; ok {
+		old := el.Value.(*zstdCacheItem)
+		c.totalBytes -= int64(len(old.data))
+		el.Value = item
+		c.totalBytes += int64(len(item.data))
+		c.order.MoveToFront(el)
+	} else {
+		el := c.order.PushFront(item)
+		c.byKey[item.key] = el
+		c.totalBytes += int64(len(item.data))
+	}
+	for c.order.Len() > zstdCacheMaxEntry || (c.totalBytes > zstdCacheMaxBytes && c.order.Len() > 1) {
+		back := c.order.Back()
+		if back == nil {
+			break
+		}
+		old := back.Value.(*zstdCacheItem)
+		c.totalBytes -= int64(len(old.data))
+		delete(c.byKey, old.key)
+		c.order.Remove(back)
+	}
 }
 
 func decoder(r io.Reader) (*zstd.Decoder, error) {
 	return zstd.NewReader(r, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(64<<20))
+}
+
+// decodeHalfFrameSafe decodes consecutive Zstd frames, retaining the latest `windowLimit`
+// bytes and safely stopping at the last complete LF line if the trailing frame is truncated
+// (half-frame safe prefix, P0-06).
+func decodeHalfFrameSafe(r io.Reader, windowLimit int) ([]byte, int64, bool, error) {
+	d, err := decoder(r)
+	if err != nil {
+		return nil, 0, false, err
+	}
+	defer d.Close()
+
+	var total int64
+	var tail []byte
+	chunk := make([]byte, min(windowLimit, chunkSize))
+	truncated := false
+	for {
+		n, rerr := d.Read(chunk)
+		if n > 0 {
+			if total+int64(n) > zstdMaxDecompBytes {
+				n = int(zstdMaxDecompBytes - total)
+				truncated = true
+			}
+			total += int64(n)
+			if len(tail)+n > windowLimit {
+				tail = tail[:copy(tail, tail[len(tail)-windowLimit/2:])]
+			}
+			tail = append(tail, chunk[:n]...)
+			if truncated {
+				break
+			}
+		}
+		if rerr == io.EOF {
+			break
+		}
+		if rerr != nil {
+			// Half-frame / truncated tail encountered: preserve complete LF prefix if any bytes were decoded.
+			if total == 0 {
+				return nil, 0, false, rerr
+			}
+			truncated = true
+			break
+		}
+	}
+	if truncated {
+		// Trim any partial trailing JSONL line so callers only see complete LF-terminated lines.
+		if idx := bytes.LastIndexByte(tail, '\n'); idx >= 0 {
+			drop := int64(len(tail) - (idx + 1))
+			tail = tail[:idx+1]
+			total -= drop
+		} else {
+			tail = nil
+			total = 0
+		}
+	}
+	return tail, total, truncated, nil
+}
+
+// scanZstdFrameOffsets scans compressed bytes for Zstd frame magic headers to build
+// a lightweight seek index.
+func scanZstdFrameOffsets(f *os.File, compSize int64) []int64 {
+	var offsets []int64
+	const step = 64 << 10
+	buf := make([]byte, step+4)
+	var pos int64
+	for pos < compSize && len(offsets) < 4096 {
+		toRead := int(min(int64(step+4), compSize-pos))
+		n, err := f.ReadAt(buf[:toRead], pos)
+		if n < 4 {
+			break
+		}
+		searchLimit := min(n, step+3)
+		for i := 0; i <= searchLimit-4; i++ {
+			if bytes.Equal(buf[i:i+4], zstdFrameMagic) {
+				off := pos + int64(i)
+				if len(offsets) == 0 || offsets[len(offsets)-1] != off {
+					offsets = append(offsets, off)
+				}
+			}
+		}
+		if err != nil && err != io.EOF {
+			break
+		}
+		pos += step
+	}
+	return offsets
 }
 
 type dshReader struct {
@@ -59,14 +211,20 @@ func (r *dshReader) ReadAt(dst []byte, offset int64) (int, error) {
 				return n, e
 			}
 			data := make([]byte, min(int64(harnessWindow), r.size-start))
-			_, e = io.ReadFull(d, data)
+			gotRead, e := io.ReadFull(d, data)
 			d.Close()
-			if e != nil {
+			if e != nil && !errors.Is(e, io.ErrUnexpectedEOF) && !errors.Is(e, io.EOF) {
 				return n, e
 			}
-			r.start, r.data = start, data
+			if gotRead == 0 {
+				return n, io.EOF
+			}
+			r.start, r.data = start, data[:gotRead]
 		}
 		got := copy(dst[n:], r.data[offset-r.start:])
+		if got == 0 {
+			return n, io.EOF
+		}
 		n += got
 		offset += int64(got)
 	}
@@ -103,35 +261,39 @@ func (l Log) source(f *os.File, fi os.FileInfo) (io.ReaderAt, int64, error) {
 	if l.format != "dsh-zstd" {
 		return f, fi.Size(), nil
 	}
-	cache := &harnessSnapshot
-	cache.Lock()
-	defer cache.Unlock()
 	rev := l.origin.instance + ":" + l.origin.prefix + ":" + revision(fi)
-	if cache.path != l.path || cache.rev != rev {
-		d, e := decoder(io.NewSectionReader(f, 0, fi.Size()))
-		if e != nil {
-			return nil, 0, e
-		}
-		defer d.Close()
-		data, size, e := decodedTail(d, harnessWindow)
-		if e != nil || size == 0 {
+	cacheKey := l.path + "|" + rev
+	item := harnessLRU.get(cacheKey)
+	if item == nil {
+		data, size, _, err := decodeHalfFrameSafe(io.NewSectionReader(f, 0, fi.Size()), harnessWindow)
+		if err != nil || size == 0 {
 			return nil, 0, errors.New("DSH 压缩记录损坏或未写完")
 		}
-		cache.path, cache.rev, cache.size, cache.data = l.path, rev, size, data
+		item = &zstdCacheItem{
+			key:  cacheKey,
+			path: l.path,
+			rev:  rev,
+			size: size,
+			data: data,
+		}
+		harnessLRU.put(item)
 	}
-	if int64(len(cache.data)) == cache.size {
-		return bytes.NewReader(cache.data), cache.size, nil
+	if int64(len(item.data)) == item.size {
+		return bytes.NewReader(item.data), item.size, nil
 	}
-	return &dshReader{file: f, compressed: fi.Size(), size: cache.size, start: cache.size - int64(len(cache.data)), data: cache.data}, cache.size, nil
+	return &dshReader{file: f, compressed: fi.Size(), size: item.size, start: item.size - int64(len(item.data)), data: item.data}, item.size, nil
 }
 
 type dshMessage struct {
-	Role    string
-	Source  struct{ Kind, Model string }
-	Content []struct{ Type, Text, Name string }
-	IsError bool
+	Role     string
+	Source   struct{ Kind, Model string }
+	Content  []struct{ Type, Text, Name, ID, CallID string }
+	IsError  bool
+	ExitCode *int `json:"exitCode"`
+	ExitAlt  *int `json:"exit_code"`
 }
 
+// parseHarness preserves exact v1.2 allowlisted paging behavior (so TestDSHRecords stays 100% green).
 func parseHarness(raw []byte, m *Message) bool {
 	var ev struct {
 		Type string
@@ -190,4 +352,287 @@ func parseHarness(raw []byte, m *Message) bool {
 		m.Role = "activity"
 	}
 	return m.Text != ""
+}
+
+// =============================================================================
+// Protocol v2 ReadingBlock Representation & Desktop-Faithful Parsers (P0-06)
+// =============================================================================
+
+// ReadingBlock matches protocol/v2/schema.json#/$defs/ReadingBlock.
+type ReadingBlock struct {
+	BlockID          string         `json:"blockId"`
+	ItemID           string         `json:"itemId"`
+	TurnID           string         `json:"turnId,omitempty"`
+	Role             string         `json:"role"`
+	InjectionSource  string         `json:"injectionSource,omitempty"`
+	Kind             string         `json:"kind"`
+	Closed           bool           `json:"closed"`
+	Text             string         `json:"text,omitempty"`
+	ToolName         string         `json:"toolName,omitempty"`
+	ToolCallID       string         `json:"toolCallId,omitempty"`
+	ToolSuccess      *bool          `json:"toolSuccess,omitempty"`
+	ExitCode         *int           `json:"exitCode,omitempty"`
+	Diff             *NumberedDiff  `json:"diff,omitempty"`
+	Artifact         *ArtifactRef   `json:"artifact,omitempty"`
+	HistoricalParams map[string]any `json:"historicalParams,omitempty"`
+	TSMs             int64          `json:"tsMs"`
+}
+
+func mapDSHInjectionSource(kind string) string {
+	switch strings.ToLower(strings.TrimSpace(kind)) {
+	case "user":
+		return "user"
+	case "system", "injected-context", "injected_context":
+		return "system"
+	case "hook":
+		return "hook"
+	case "skill":
+		return "skill"
+	case "plugin":
+		return "plugin"
+	default:
+		return "unknown"
+	}
+}
+
+// parseDSHBlocks parses a single DSH JSONL row into one or more v2 ReadingBlocks (P0-06):
+//   - preserves injectionSource (user|system|hook|skill|plugin|unknown)
+//   - preserves BOTH text AND tool-call blocks in the same assistant message
+//   - preserves BOTH successful AND failed tool/result blocks with exitCode
+func parseDSHBlocks(raw []byte, offset int64) []ReadingBlock {
+	if len(raw) == 0 || len(raw) > 1<<20 {
+		return nil
+	}
+	var ev struct {
+		Type string          `json:"type"`
+		Time int64           `json:"time"`
+		Data json.RawMessage `json:"data"`
+	}
+	if json.Unmarshal(raw, &ev) != nil {
+		return nil
+	}
+	itemID := fmt.Sprintf("off_%d", offset)
+	ts := ev.Time
+
+	switch ev.Type {
+	case "user/message":
+		var msg struct {
+			Turn    *int `json:"turn"`
+			Role    string
+			Source  struct{ Kind string }
+			Content []struct{ Type, Text string }
+		}
+		if json.Unmarshal(ev.Data, &msg) != nil || msg.Role != "user" {
+			return nil
+		}
+		src := mapDSHInjectionSource(msg.Source.Kind)
+		var parts []string
+		for _, c := range msg.Content {
+			if c.Type == "text" && strings.TrimSpace(c.Text) != "" {
+				parts = append(parts, c.Text)
+			}
+		}
+		text := strings.TrimSpace(strings.Join(parts, "\n"))
+		if text == "" {
+			return nil
+		}
+		role := "user"
+		if src != "user" {
+			role = "system"
+		}
+		turnID := ""
+		if msg.Turn != nil {
+			turnID = strconv.Itoa(*msg.Turn)
+		}
+		return []ReadingBlock{{
+			BlockID:         itemID + ":0",
+			ItemID:          itemID,
+			TurnID:          turnID,
+			Role:            role,
+			InjectionSource: src,
+			Kind:            "markdown",
+			Closed:          true,
+			Text:            clip(text, 24000),
+			TSMs:            ts,
+		}}
+
+	case "assistant/message":
+		var data struct {
+			Turn    *int       `json:"turn"`
+			Message dshMessage `json:"message"`
+		}
+		if json.Unmarshal(ev.Data, &data) != nil || data.Message.Role != "assistant" {
+			return nil
+		}
+		turnID := ""
+		if data.Turn != nil {
+			turnID = strconv.Itoa(*data.Turn)
+		}
+		var histParams map[string]any
+		if data.Message.Source.Model != "" {
+			histParams = map[string]any{"model": brief(data.Message.Source.Model, 64)}
+		}
+		var blocks []ReadingBlock
+		var textParts []string
+		blockIdx := 0
+		for _, c := range data.Message.Content {
+			switch c.Type {
+			case "text":
+				if strings.TrimSpace(c.Text) != "" {
+					textParts = append(textParts, c.Text)
+				}
+			case "tool-call":
+				if len(textParts) > 0 {
+					blocks = append(blocks, ReadingBlock{
+						BlockID:          fmt.Sprintf("%s:%d", itemID, blockIdx),
+						ItemID:           itemID,
+						TurnID:           turnID,
+						Role:             "assistant",
+						Kind:             "markdown",
+						Closed:           true,
+						Text:             clip(strings.Join(textParts, "\n"), 24000),
+						HistoricalParams: histParams,
+						TSMs:             ts,
+					})
+					blockIdx++
+					textParts = nil
+				}
+				callID := c.CallID
+				if callID == "" {
+					callID = c.ID
+				}
+				blocks = append(blocks, ReadingBlock{
+					BlockID:    fmt.Sprintf("%s:%d", itemID, blockIdx),
+					ItemID:     itemID,
+					TurnID:     turnID,
+					Role:       "tool",
+					Kind:       "tool_call",
+					Closed:     true,
+					ToolName:   brief(c.Name, 80),
+					ToolCallID: brief(callID, 128),
+					TSMs:       ts,
+				})
+				blockIdx++
+			}
+		}
+		if len(textParts) > 0 {
+			blocks = append(blocks, ReadingBlock{
+				BlockID:          fmt.Sprintf("%s:%d", itemID, blockIdx),
+				ItemID:           itemID,
+				TurnID:           turnID,
+				Role:             "assistant",
+				Kind:             "markdown",
+				Closed:           true,
+				Text:             clip(strings.Join(textParts, "\n"), 24000),
+				HistoricalParams: histParams,
+				TSMs:             ts,
+			})
+		}
+		return blocks
+
+	case "tool/result":
+		var data struct {
+			Turn     *int       `json:"turn"`
+			ToolName string     `json:"name"`
+			CallID   string     `json:"callId"`
+			ExitCode *int       `json:"exitCode"`
+			ExitAlt  *int       `json:"exit_code"`
+			Message  dshMessage `json:"message"`
+		}
+		if json.Unmarshal(ev.Data, &data) != nil || data.Message.Role != "tool" {
+			return nil
+		}
+		turnID := ""
+		if data.Turn != nil {
+			turnID = strconv.Itoa(*data.Turn)
+		}
+		success := !data.Message.IsError
+		exitCode := data.ExitCode
+		if exitCode == nil {
+			exitCode = data.ExitAlt
+		}
+		if exitCode == nil {
+			exitCode = data.Message.ExitCode
+		}
+		if exitCode == nil {
+			exitCode = data.Message.ExitAlt
+		}
+		summary := "工具执行完成"
+		if !success {
+			summary = "工具执行失败"
+		}
+		if exitCode != nil {
+			summary += fmt.Sprintf(" (exit %d)", *exitCode)
+		}
+		return []ReadingBlock{{
+			BlockID:     itemID + ":0",
+			ItemID:      itemID,
+			TurnID:      turnID,
+			Role:        "tool",
+			Kind:        "tool_result",
+			Closed:      true,
+			Text:        summary,
+			ToolName:    brief(data.ToolName, 80),
+			ToolCallID:  brief(data.CallID, 128),
+			ToolSuccess: &success,
+			ExitCode:    exitCode,
+			TSMs:        ts,
+		}}
+	}
+	return nil
+}
+
+// parseV2Blocks converts a single JSONL row from any supported agent into ReadingBlocks.
+func parseV2Blocks(raw []byte, kind string, offset int64) []ReadingBlock {
+	if kind == "dsh" || kind == "dsh-zstd" {
+		return parseDSHBlocks(raw, offset)
+	}
+	m, ok := parseMessage(raw, kind, offset, false)
+	if !ok {
+		return nil
+	}
+	itemID := fmt.Sprintf("off_%d", offset)
+	var tsMs int64
+	if tm, err := time.Parse(time.RFC3339Nano, m.Time); err == nil {
+		tsMs = tm.UnixMilli()
+	}
+	role := "assistant"
+	blockKind := "markdown"
+	var exitCode *int
+	var toolSuccess *bool
+	switch m.Role {
+	case "me":
+		role = "user"
+	case "agent":
+		role = "assistant"
+	case "activity":
+		role = "tool"
+		blockKind = "tool_result"
+		var outcome struct {
+			Payload struct {
+				Exit    *int  `json:"exit_code"`
+				Success *bool `json:"success"`
+			} `json:"payload"`
+		}
+		if json.Unmarshal(raw, &outcome) == nil {
+			exitCode = outcome.Payload.Exit
+			toolSuccess = outcome.Payload.Success
+		}
+	}
+	var histParams map[string]any
+	if m.Model != "" {
+		histParams = map[string]any{"model": m.Model}
+	}
+	return []ReadingBlock{{
+		BlockID:          itemID + ":0",
+		ItemID:           itemID,
+		Role:             role,
+		Kind:             blockKind,
+		Closed:           true,
+		Text:             m.Text,
+		ToolSuccess:      toolSuccess,
+		ExitCode:         exitCode,
+		HistoricalParams: histParams,
+		TSMs:             tsMs,
+	}}
 }

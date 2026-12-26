@@ -1,12 +1,21 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.prism.deck" android:versionCode="12" android:versionName="1.2">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="studio.prism.deck" android:versionCode="22" android:versionName="2.2.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <queries><package android:name="io.github.ccch1mneyyy.dsh_app"/><package android:name="com.openai.chatgpt"/><package android:name="com.carriez.flutter_hbb"/></queries>
     <application android:allowBackup="false" android:label="爱丽丝在看着你" android:icon="@drawable/mark" android:usesCleartextTraffic="false" android:theme="@style/Alice" android:supportsRtl="true">
-        <activity android:name=".Main" android:exported="true" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
+        <activity android:name=".Main" android:exported="true" android:launchMode="singleTop" android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="alicewatch" android:host="pair"/>
             </intent-filter>
         </activity>
     </application>

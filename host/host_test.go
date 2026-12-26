@@ -166,18 +166,20 @@ func TestGateway(t *testing.T) {
 		return string(b), res.Header.Get("ETag")
 	}
 	send("GET", "home", "", "", "", 401)
-	send("POST", "pair", "", "", "{}", 401)
+	// P0-01: /v1/pair is permanently disabled (410 Gone); legacy tokens are read-only fallback only.
+	send("POST", "pair", "", "", "{}", 410)
 	k := fmt.Sprintf(`{"code":%q}`, pin)
-	b, _ := send("POST", "pair", "", "", k, 200)
-	var pair struct{ Token string }
-	json.Unmarshal([]byte(b), &pair)
-	send("POST", "pair", "", "", k, 401)
-	b, tag := send("GET", "home", pair.Token, "", "", 200)
+	send("POST", "pair", "", "", k, 410)
+	legacyToken := h.pair(pin)
+	if legacyToken == "" {
+		t.Fatal("failed to mint legacy read-only test token")
+	}
+	b, tag := send("GET", "home", legacyToken, "", "", 200)
 	if !strings.Contains(b, "Codex") || strings.Contains(b, l.path) {
 		t.Fatal("metadata")
 	}
-	send("GET", "home", pair.Token, tag, "", 304)
-	first, _ := send("GET", "page?key=0-0", pair.Token, "", "", 200)
+	send("GET", "home", legacyToken, tag, "", 304)
+	first, _ := send("GET", "page?key=0-0", legacyToken, "", "", 200)
 	var page Page
 	if json.Unmarshal([]byte(first), &page) != nil || len(page.List) != 20 {
 		t.Fatal("bad page")
@@ -189,15 +191,16 @@ func TestGateway(t *testing.T) {
 	}
 	fmt.Fprintln(f, `{"type":"event_msg","payload":{"type":"agent_message","message":"new"}}`)
 	f.Close()
-	send("GET", "home", pair.Token, tag, "", 200)
-	delta, _ := send("GET", fmt.Sprintf("page?key=0-0&after=%d", after), pair.Token, "", "", 200)
+	send("GET", "home", legacyToken, tag, "", 200)
+	delta, _ := send("GET", fmt.Sprintf("page?key=0-0&after=%d", after), legacyToken, "", "", 200)
 	if json.Unmarshal([]byte(delta), &page) != nil || !page.Delta || len(page.List) != 1 || page.List[0].Text != "new" {
 		t.Fatal("delta", delta)
 	}
-	send("GET", "page?key=9-0", pair.Token, "", "", 404)
-	send("POST", "ask?key=0", pair.Token, "", `{"text":"fixture"}`, 400)
+	send("GET", "page?key=9-0", legacyToken, "", "", 404)
+	// P0-01: Legacy v1 tokens cannot execute mutating routes (403 v1_readonly).
+	send("POST", "ask?key=0", legacyToken, "", `{"text":"fixture"}`, 403)
 	h.rotate()
-	send("GET", "home", pair.Token, "", "", 401)
+	send("GET", "home", legacyToken, "", "", 401)
 }
 func TestFiles(t *testing.T) {
 	dir := t.TempDir()

@@ -100,7 +100,7 @@ final class Shelf {
         a.empty(a.content,"仅保存在这台手机 · 最多 3 条会话\n打开的是收藏时的内容，不会提交操作。");
         for(JSONObject t:books()){
             LinearLayout card=a.panel(),row=a.row();
-            row.addView(a.icon(Marks.icon(t.optString("agent")),INK),a.dp(30),a.dp(30));a.space(row,9);
+            row.addView(a.brandMark(Presence.AgentKind.from(t.optString("agent")).markId, false), a.dp(30), a.dp(30)); a.space(row, 9);
             a.stretch(row,a.trim(a.text(t.optString("project")+" / "+t.optString("agent"),14,INK,true),1));
             TextView drop=a.pad(a.text("移除",13,SALMON,false),8,12);drop.setOnClickListener(v->remove(t));row.addView(drop);
             card.addView(row,W,H);a.gap(card,7);

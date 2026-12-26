@@ -175,7 +175,10 @@ func discover(loc locations, fixed []*Project) inventory {
 		}
 	}
 	programs := filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs")
-	for agent, exe := range map[string]string{"Codex": "codex", "Antigravity": "agy", "DSH": "dsh"} {
+	if _, ok := resolveCodexBinary(); ok {
+		inv.detected["Codex"] = true
+	}
+	for agent, exe := range map[string]string{"Antigravity": "agy", "DSH": "dsh"} {
 		if _, e := exec.LookPath(exe); e == nil {
 			inv.detected[agent] = true
 		}

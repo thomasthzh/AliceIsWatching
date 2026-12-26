@@ -1,0 +1,306 @@
+{
+  "schema": 2,
+  "version": "2.2.0",
+  "artboard": 100,
+  "opticalTargetFill": 0.84,
+  "marks": {
+    "alice": {
+      "aliases": ["alice", "logo"],
+      "description": "Alice Observatory Emblem v2.2: Silky flowing hair bangs & soft tapered sailor collar + cyan geometric halo + mint terminal bubble",
+      "opticalBias": [0.0, -0.3],
+      "layers": [
+        {
+          "id": "halo_outer",
+          "mode": "stroke",
+          "strokeWidth": 3.4,
+          "darkColor": "#5EEAD4",
+          "lightColor": "#0E9F8B",
+          "alpha": 1.0,
+          "cmds": [
+            "M 13.8 16.5 L 27.6 14.0 C 29.2 13.7 30.7 14.8 31.0 16.4 L 33.2 28.8 C 33.5 30.4 32.4 31.9 30.8 32.2 L 17.0 34.7 C 15.4 35.0 13.9 33.9 13.6 32.3 L 11.4 19.9 C 11.1 18.3 12.2 16.8 13.8 16.5 Z"
+          ]
+        },
+        {
+          "id": "halo_inner",
+          "mode": "stroke",
+          "strokeWidth": 2.6,
+          "darkColor": "#93C5FD",
+          "lightColor": "#214FC2",
+          "alpha": 0.95,
+          "cmds": [
+            "M 25.4 24.4 L 35.0 22.7 C 36.2 22.5 37.4 23.3 37.6 24.5 L 39.2 33.4 C 39.4 34.6 38.6 35.8 37.4 36.0 L 27.8 37.7 C 26.6 37.9 25.4 37.1 25.2 35.9 L 23.6 27.0 C 23.4 25.8 24.2 24.6 25.4 24.4 Z"
+          ]
+        },
+        {
+          "id": "terminal_bubble",
+          "mode": "fill",
+          "darkColor": "#74E3C2",
+          "lightColor": "#14A892",
+          "alpha": 1.0,
+          "cmds": [
+            "M 60.5 8.2 H 85.2 C 90.4 8.2 94.0 11.8 94.0 17.0 V 29.8 C 94.0 35.0 90.4 38.6 85.2 38.6 H 77.6 L 70.0 44.8 L 71.2 38.6 H 60.5 C 55.3 38.6 51.8 35.0 51.8 29.8 V 17.0 C 51.8 11.8 55.3 8.2 60.5 8.2 Z"
+          ]
+        },
+        {
+          "id": "terminal_prompt",
+          "mode": "stroke",
+          "strokeWidth": 3.8,
+          "darkColor": "#121A2E",
+          "lightColor": "#FFFFFF",
+          "alpha": 1.0,
+          "cmds": [
+            "M 60.8 17.8 L 67.4 23.4 L 60.8 29.0",
+            "M 72.8 29.0 H 82.8"
+          ]
+        },
+        {
+          "id": "hair_back",
+          "mode": "fill",
+          "darkColor": "#636E96",
+          "lightColor": "#4A5478",
+          "alpha": 1.0,
+          "cmds": [
+            "M 17.2 54.0 C 14.6 64.8 12.2 74.5 11.8 82.2 C 11.6 86.4 14.6 89.2 20.5 90.6 C 32.5 93.4 56.5 93.4 68.5 90.0 C 74.2 88.4 76.8 84.8 76.2 79.4 C 75.4 72.6 74.0 66.8 71.8 61.2 C 75.4 51.2 73.6 38.4 65.2 31.0 C 56.2 23.0 38.6 21.6 27.2 28.4 C 20.6 32.4 18.2 42.2 17.2 54.0 Z"
+          ]
+        },
+        {
+          "id": "sailor_collar",
+          "mode": "fill",
+          "darkColor": "#F1F5FA",
+          "lightColor": "#FFFFFF",
+          "alpha": 0.96,
+          "cmds": [
+            "M 27.5 86.2 C 30.2 83.2 34.8 82.0 44.5 82.0 C 54.2 82.0 59.0 83.4 61.5 86.2 C 56.0 91.6 33.0 91.6 27.5 86.2 Z"
+          ]
+        },
+        {
+          "id": "sailor_ribbon",
+          "mode": "fill",
+          "darkColor": "#60A5FA",
+          "lightColor": "#2563EB",
+          "alpha": 1.0,
+          "cmds": [
+            "M 38.0 84.8 L 44.5 87.6 L 51.0 84.8 C 52.0 86.8 51.0 89.0 49.0 90.0 L 44.5 88.4 L 40.0 90.0 C 38.0 89.0 37.0 86.8 38.0 84.8 Z"
+          ]
+        },
+        {
+          "id": "face_skin",
+          "mode": "fill",
+          "darkColor": "#FAF6F2",
+          "lightColor": "#FFFBF7",
+          "alpha": 1.0,
+          "cmds": [
+            "M 27.4 51.5 C 28.4 42.6 36.4 38.2 46.8 38.6 C 58.2 39.2 65.8 46.0 67.0 57.0 C 67.6 62.2 67.6 65.6 69.8 68.4 C 72.2 71.8 71.6 78.0 67.2 81.6 C 62.0 85.8 50.2 87.2 39.0 86.4 C 30.4 85.6 26.6 80.0 26.6 71.8 C 26.6 64.2 26.6 57.4 27.4 51.5 Z"
+          ]
+        },
+        {
+          "id": "blush",
+          "mode": "fill",
+          "darkColor": "#FDA4AF",
+          "lightColor": "#F98B9B",
+          "alpha": 0.45,
+          "cmds": [
+            "fill_circle 35.0 73.8 3.2",
+            "fill_circle 61.6 73.8 3.4"
+          ]
+        },
+        {
+          "id": "eyes_mouth",
+          "mode": "fill",
+          "darkColor": "#181C26",
+          "lightColor": "#181C26",
+          "alpha": 1.0,
+          "cmds": [
+            "M 39.2 61.8 C 40.9 61.8 42.0 63.8 42.0 66.2 C 42.0 68.6 40.9 70.6 39.2 70.6 C 37.5 70.6 36.4 68.6 36.4 66.2 C 36.4 63.8 37.5 61.8 39.2 61.8 Z",
+            "M 59.2 61.8 C 60.9 61.8 62.0 63.8 62.0 66.2 C 62.0 68.6 60.9 70.6 59.2 70.6 C 57.5 70.6 56.4 68.6 56.4 66.2 C 56.4 63.8 57.5 61.8 59.2 61.8 Z"
+          ]
+        },
+        {
+          "id": "eye_shine",
+          "mode": "fill",
+          "darkColor": "#FFFFFF",
+          "lightColor": "#FFFFFF",
+          "alpha": 1.0,
+          "cmds": [
+            "fill_circle 38.4 64.5 1.25",
+            "fill_circle 58.4 64.5 1.25"
+          ]
+        },
+        {
+          "id": "mouth_coral",
+          "mode": "fill",
+          "darkColor": "#F48B82",
+          "lightColor": "#EB746A",
+          "alpha": 1.0,
+          "cmds": [
+            "M 44.5 72.2 C 47.6 71.5 50.8 71.7 53.2 72.5 C 52.5 77.2 50.8 80.0 48.8 80.0 C 46.8 80.0 44.8 76.8 44.5 72.2 Z"
+          ]
+        },
+        {
+          "id": "hair_bangs",
+          "mode": "fill",
+          "darkColor": "#59648C",
+          "lightColor": "#424B6D",
+          "alpha": 1.0,
+          "cmds": [
+            "M 16.6 53.6 C 18.4 39.6 30.6 29.8 46.6 30.8 C 61.2 31.6 70.2 40.8 70.2 55.2 C 68.6 59.2 66.8 61.6 65.8 62.2 C 64.0 54.8 61.4 48.4 57.2 46.0 C 56.6 56.2 57.4 69.8 59.6 79.8 C 60.0 81.6 57.8 83.4 55.6 81.0 C 52.4 76.6 50.0 64.8 50.0 51.6 C 50.0 49.0 50.0 46.8 50.0 45.6 C 43.6 51.0 37.8 56.0 33.4 57.8 C 33.4 67.4 33.8 77.0 35.0 83.4 C 35.4 85.6 32.6 87.0 30.2 84.4 C 27.4 80.6 25.8 69.6 26.2 56.8 L 16.6 55.8 Z"
+          ]
+        },
+        {
+          "id": "headband",
+          "mode": "fill",
+          "darkColor": "#222736",
+          "lightColor": "#1A1F2C",
+          "alpha": 1.0,
+          "cmds": [
+            "M 21.0 49.8 C 24.0 36.8 35.8 29.8 49.4 30.6 C 56.8 31.0 62.6 34.2 65.8 38.2 C 61.0 35.8 54.8 34.2 47.6 34.6 C 35.8 35.4 27.0 41.4 23.4 51.6 C 22.4 52.8 20.6 51.6 21.0 49.8 Z"
+          ]
+        },
+        {
+          "id": "hair_shine",
+          "mode": "fill",
+          "darkColor": "#DCE7FF",
+          "lightColor": "#DCE7FF",
+          "alpha": 0.44,
+          "cmds": [
+            "M 28.0 44.8 C 35.5 37.8 51.5 37.4 61.5 44.8 C 54.5 42.2 38.5 42.2 28.0 44.8 Z"
+          ]
+        },
+        {
+          "id": "outline",
+          "mode": "stroke",
+          "strokeWidth": 2.2,
+          "darkColor": "#171A24",
+          "lightColor": "#171A24",
+          "alpha": 0.88,
+          "cmds": [
+            "M 17.2 54.0 C 14.6 64.8 12.2 74.5 11.8 82.2 C 11.6 86.4 14.6 89.2 20.5 90.6 C 32.5 93.4 56.5 93.4 68.5 90.0 C 74.2 88.4 76.8 84.8 76.2 79.4 C 75.4 72.6 74.0 66.8 71.8 61.2 C 75.4 51.2 73.6 38.4 65.2 31.0 C 56.2 23.0 38.6 21.6 27.2 28.4 C 20.6 32.4 18.2 42.2 17.2 54.0 Z"
+          ]
+        }
+      ]
+    },
+    "codex": {
+      "aliases": ["codex", "cd"],
+      "description": "Codex Exact 6-Fold 60-deg Rotationally Symmetric Interlocking Hexagonal Blossom (Procedural)",
+      "opticalBias": [0.0, 0.0],
+      "procedural": {
+        "type": "codex_rosette_6fold",
+        "cx": 50.0,
+        "cy": 50.0,
+        "innerRadius": 13.8,
+        "outerRadius": 39.2,
+        "strokeWidth": 5.0,
+        "coreStrokeWidth": 3.8,
+        "darkColor": "#F1F3F7",
+        "lightColor": "#14161D",
+        "coreDarkColor": "#74E3B8",
+        "coreLightColor": "#0E7F58"
+      },
+      "layers": []
+    },
+    "antigravity": {
+      "aliases": ["antigravity", "ag", "anti"],
+      "description": "Antigravity Soaring Parabolic Delta-A with Silky Multi-Stop LinearGradient (Zero White Box, Zero Blocky Patches)",
+      "opticalBias": [0.0, 1.8],
+      "layers": [
+        {
+          "id": "wing_gradient",
+          "mode": "fill",
+          "darkColor": "#4E94FF",
+          "lightColor": "#2872F0",
+          "alpha": 1.0,
+          "gradient": {
+            "x0": 14.0,
+            "y0": 80.0,
+            "x1": 86.0,
+            "y1": 74.0,
+            "positions": [0.0, 0.34, 0.66, 1.0],
+            "darkStops": ["#5EEAD4", "#3B82F6", "#4F7CFF", "#FF7A59"],
+            "lightStops": ["#0D9488", "#2563EB", "#4361EE", "#EA583C"]
+          },
+          "cmds": [
+            "M 50.0 13.0 C 55.6 13.0 60.4 17.4 64.6 26.8 L 86.4 76.2 C 89.2 82.6 86.2 87.8 80.0 87.8 C 74.8 87.8 70.4 83.6 67.0 76.2 L 58.8 58.2 C 55.4 50.8 52.6 46.8 50.0 46.8 C 47.4 46.8 44.6 50.8 41.2 58.2 L 33.0 76.2 C 29.6 83.6 25.2 87.8 20.0 87.8 C 13.8 87.8 10.8 82.6 13.6 76.2 L 35.4 26.8 C 39.6 17.4 44.4 13.0 50.0 13.0 Z"
+          ]
+        },
+        {
+          "id": "wing_specular",
+          "mode": "fill",
+          "darkColor": "#E6F3FF",
+          "lightColor": "#FFFFFF",
+          "alpha": 0.24,
+          "cmds": [
+            "M 50.0 15.6 C 54.0 15.6 57.6 19.0 61.0 26.2 L 69.2 44.2 C 62.8 39.4 56.4 36.6 50.0 36.6 C 43.6 36.6 37.2 39.4 30.8 44.2 L 39.0 26.2 C 42.4 19.0 46.0 15.6 50.0 15.6 Z"
+          ]
+        }
+      ]
+    },
+    "dsh": {
+      "aliases": ["dsh", "ds"],
+      "description": "DSH Iconic DeepSeek Leaping Whale Silhouette (Pure Cubic-Bezier EVENODD Negative-Space Belly & Eye, Zero White Box)",
+      "opticalBias": [0.0, 0.5],
+      "layers": [
+        {
+          "id": "whale_body",
+          "mode": "fill",
+          "fillRule": "EVENODD",
+          "darkColor": "#EDF2FA",
+          "lightColor": "#1A2233",
+          "alpha": 1.0,
+          "cmds": [
+            "M 10.5 55.0 C 10.5 34.5 23.0 22.0 40.5 22.5 C 51.0 22.8 58.5 27.6 64.2 35.5 C 68.2 41.2 71.2 47.6 74.8 49.4 C 77.6 50.8 79.8 48.2 80.2 42.6 C 80.6 36.2 78.6 30.0 74.6 25.4 C 81.8 26.4 87.2 31.6 88.2 38.8 C 88.8 43.2 87.4 47.0 85.4 49.6 C 89.2 49.0 92.8 51.4 94.0 55.8 C 91.6 59.4 86.2 61.6 79.6 60.4 C 75.8 59.8 73.2 58.2 71.0 59.6 C 65.0 64.8 57.0 71.2 45.8 73.0 C 44.2 77.4 40.8 81.2 35.2 82.8 C 36.4 78.8 36.6 75.6 35.8 73.2 C 21.8 72.4 10.5 66.2 10.5 55.0 Z",
+            "M 21.2 63.0 C 31.0 67.2 45.8 66.8 56.6 61.2 C 51.2 68.4 33.4 70.8 21.2 63.0 Z",
+            "fill_circle 24.4 47.8 3.2"
+          ]
+        },
+        {
+          "id": "whale_accent_wave",
+          "mode": "fill",
+          "darkColor": "#87B4FF",
+          "lightColor": "#214FC2",
+          "alpha": 0.95,
+          "cmds": [
+            "M 34.0 24.4 C 42.8 24.2 50.8 27.4 56.8 33.6 C 49.6 30.2 41.8 29.2 34.0 30.8 C 26.4 32.4 20.6 36.8 16.8 43.0 C 19.2 32.0 25.6 24.6 34.0 24.4 Z",
+            "fill_circle 24.4 47.8 1.5"
+          ]
+        }
+      ]
+    },
+    "unknown": {
+      "aliases": ["unknown", "un", "readonly"],
+      "description": "Neutral Unknown Agent Emblem (Read-only safeguard — never mimics DSH/Codex/AG)",
+      "opticalBias": [0.0, 0.0],
+      "layers": [
+        {
+          "id": "hex_frame",
+          "mode": "stroke",
+          "strokeWidth": 6.2,
+          "darkColor": "#A8B3C9",
+          "lightColor": "#4B566D",
+          "alpha": 1.0,
+          "cmds": [
+            "M 50.0 12.0 L 82.9 31.0 V 69.0 L 50.0 88.0 L 17.1 69.0 V 31.0 Z"
+          ]
+        },
+        {
+          "id": "question_curve",
+          "mode": "stroke",
+          "strokeWidth": 6.2,
+          "darkColor": "#EAEEF5",
+          "lightColor": "#161D2C",
+          "alpha": 1.0,
+          "cmds": [
+            "M 39.5 40.5 C 39.5 34.2 44.0 30.2 50.4 30.2 C 56.8 30.2 61.0 34.0 61.0 39.6 C 61.0 45.4 55.2 48.2 51.0 52.0 C 50.0 53.2 50.0 55.4 50.0 58.2"
+          ]
+        },
+        {
+          "id": "question_dot",
+          "mode": "fill",
+          "darkColor": "#EAEEF5",
+          "lightColor": "#161D2C",
+          "alpha": 1.0,
+          "cmds": ["fill_circle 50.0 69.6 4.2"]
+        }
+      ]
+    }
+  }
+}

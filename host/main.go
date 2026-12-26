@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -38,6 +39,25 @@ type Host struct {
 	attempts int
 	busy     sync.Mutex
 	cache    map[string]map[string]any
+
+	// Protocol v2.0 subsystems (single gateway & identity writer).
+	dataDir       string
+	identity      *HostIdentity
+	devices       *DeviceRegistry
+	pairing       *PairingManager
+	hub           *EventHub
+	receipts      *ReceiptStore
+	approvals     *ApprovalStore
+	artifacts     *ArtifactRegistry
+	dshBridge     *DSHBridge
+	agQueue       *AGHookQueue
+	localAdmin    *LocalAdminAuth
+	pairLimit     *pairRateLimiter
+	adminSock     net.Listener
+	skipTailscale bool
+	serveOverride *ServeStatus
+	tailState     sync.Mutex
+	tailPos       map[string]int64
 }
 
 func (h *Host) rotate() string {
@@ -116,6 +136,12 @@ func (h *Host) dashboard(epoch string, after uint64) []byte {
 	return b
 }
 func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/v2/") {
+		h.serveV2(w, r)
+		return
+	}
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Now().Add(32 * time.Second))
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Cache-Control", "private, no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -128,15 +154,13 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(403, "仅接收原生客户端请求")
 		return
 	}
-	if r.URL.Path == "/v1/pair" && r.Method == "POST" {
-		var b struct{ Code string }
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 256)).Decode(&b) == nil {
-			if tk := h.pair(b.Code); tk != "" {
-				send(map[string]string{"token": tk})
-				return
-			}
-		}
-		fail(401, "配对码错误或过期。在电脑按 P 和回车可重新配对。")
+	if r.URL.Path == "/v1/pair" {
+		w.WriteHeader(http.StatusGone)
+		json.NewEncoder(w).Encode(map[string]string{
+			"code":    "v1_pair_disabled",
+			"message": "v1 pairing is disabled; use Protocol v2 signed QR pairing (/v2/pair)",
+			"error":   "v1 配对已关闭，请使用 v2 签名二维码配对",
+		})
 		return
 	}
 	h.mx.Lock()
@@ -146,7 +170,17 @@ func (h *Host) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(401, "配对已过期，请回到「连接」重新配对。")
 		return
 	}
-	if r.Method != "GET" && !(r.Method == "POST" && (r.URL.Path == "/v1/ask" || r.URL.Path == "/v1/follow" || r.URL.Path == "/v1/search")) {
+	// P0-01: Legacy v1 tokens are strictly read-only fallback; reject any mutating endpoint with 403 v1_readonly.
+	if r.Method == "POST" && (r.URL.Path == "/v1/ask" || r.URL.Path == "/v1/follow") {
+		w.WriteHeader(http.StatusForbidden)
+		json.NewEncoder(w).Encode(map[string]string{
+			"code":    "v1_readonly",
+			"message": "legacy v1 authorization is strictly read-only; pair with Protocol v2 for write actions",
+			"error":   "旧版 v1 授权仅限只读回退，写操作请升级 v2 配对",
+		})
+		return
+	}
+	if r.Method != "GET" && !(r.Method == "POST" && r.URL.Path == "/v1/search") {
 		fail(405, "不支持此请求")
 		return
 	}
@@ -453,6 +487,25 @@ func readProjects(path string) ([]*Project, error) {
 	}
 	return ps, nil
 }
+func validateLoopbackListenAddr(addr string) (string, error) {
+	if strings.TrimSpace(addr) == "" {
+		return "127.0.0.1:47821", nil
+	}
+	host, port, err := net.SplitHostPort(strings.TrimSpace(addr))
+	if err != nil {
+		return "", errors.New("listen address must be 127.0.0.1:<port>")
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || !ip.IsLoopback() {
+		return "", errors.New("refusing non-loopback bind address (must bind 127.0.0.1)")
+	}
+	p, err := strconv.Atoi(port)
+	if err != nil || p < 0 || p > 65535 {
+		return "", errors.New("invalid listen port")
+	}
+	return net.JoinHostPort("127.0.0.1", port), nil
+}
+
 func run() error {
 	ex, _ := os.Executable()
 	path := filepath.Join(filepath.Dir(ex), "projects.json")
@@ -475,6 +528,20 @@ func run() error {
 			explicit = true
 		}
 	}
+	listenAddr, err := validateLoopbackListenAddr(os.Getenv("ALICE_WATCHING_LISTEN"))
+	if err != nil {
+		return err
+	}
+	dataDir, err := watchingDataDir()
+	if err != nil {
+		return err
+	}
+	gwLock, err := AcquireGatewayLock(dataDir, listenAddr)
+	if err != nil {
+		return errors.New("已有另一个 AliceIsWatching Host 实例在运行（gateway.lock 已锁定）")
+	}
+	defer gwLock.Release()
+
 	var ps []*Project
 	if _, e := os.Stat(path); explicit || !os.IsNotExist(e) {
 		var err error
@@ -488,6 +555,12 @@ func run() error {
 		}
 	}
 	h := &Host{projects: ps}
+	if err := h.InitV2(dataDir); err != nil {
+		return fmt.Errorf("v2 身份与设备库初始化失败（Fail-Closed）: %w", err)
+	}
+	defer h.CloseV2()
+	_ = h.StartAdminSocket()
+
 	if auto {
 		h.lib = newLibrary()
 	}
@@ -508,31 +581,51 @@ func run() error {
 			break
 		}
 	}
-	ln, e := net.Listen("tcp4", "127.0.0.1:47821")
+	ln, e := net.Listen("tcp4", listenAddr)
 	if e != nil {
-		return errors.New("47821 端口被占用。请确认爱丽丝在看着你是否已在运行")
+		return fmt.Errorf("%s 端口被占用。请确认爱丽丝在看着你是否已在运行", listenAddr)
 	}
 	defer ln.Close()
-	fmt.Println("\n爱丽丝在看着你  /  AliceIsWatching 1.2      本机网关")
+	fmt.Printf("\n爱丽丝在看着你  /  AliceIsWatching 2.0      本机唯一网关 (%s)\n", ln.Addr().String())
+	fmt.Printf("  机器指纹: %s  ·  别名: %s  ·  OS: %s\n", h.identity.ShortID(), h.identity.Alias, currentOSType())
 	for _, p := range ps {
 		fmt.Printf("  %s   %d 条会话   Codex 只读提问: %t\n", p.Name, len(p.logs), p.Review)
 	}
-	fmt.Println("\n本机地址 http://127.0.0.1:47821   ·   未自动改动网络\n首次使用时，另开 PowerShell，按需临时开启私网转发，保持窗口打开：\n  tailscale serve --https=8443 http://127.0.0.1:47821\n把命令显示的 HTTPS 地址输进安卓端。仅限自己获准的设备。")
-	printPin := func() {
-		p := h.rotate()
-		fmt.Printf("\n一次性配对码  %s %s %s  ·  有效 10 分钟\nP 回车重新配对并使旧设备失效  /  Q 回车退出\nH 回车查看会话编号，H 1 把第 1 条会话的最近一问交给手机，H 1 2 交接倒数第二问，H 0 取消\n", p[:4], p[4:8], p[8:])
+	serveSt := InspectTailscale(context.Background())
+	if serveSt.ServeActive && serveSt.HTTPSUrl != "" {
+		fmt.Printf("  Tailscale Serve 已就绪: %s\n", serveSt.HTTPSUrl)
+	} else {
+		fmt.Println("  本机地址 http://" + ln.Addr().String() + "   ·   未自动改动网络（Inspect-Only）")
+		fmt.Println("  首次使用时请显式执行：tailscale serve --bg --https=8443 http://127.0.0.1:47821")
+	}
+	if serveSt.FunnelActive {
+		fmt.Println("  [安全警告] 检测到 Tailscale Funnel 已开启，请立即关闭 Funnel，仅限私网 Serve！")
+	}
+	printPairQR := func() {
+		baseURL := serveSt.HTTPSUrl
+		if baseURL == "" {
+			baseURL = "https://localhost:8443"
+		}
+		bundle, err := h.pairing.CreatePairing(baseURL, 60*time.Second)
+		if err != nil {
+			fmt.Println("无法生成配对二维码：", err)
+			return
+		}
+		fmt.Printf("\n签名配对二维码（60 秒单次有效，按 P 回车重新生成 / D 查看设备 / R 重扫 / Q 退出）:\n%s", bundle.TerminalQR)
+		fmt.Printf("PAIR_URI %s\n", bundle.URI)
 	}
 	if auto {
-		fmt.Println("已开启自动发现 · 当前 Windows 账户的 Codex / Antigravity / DeepSeek Harness 历史。配对手机可读全部已发现会话，不自动开放文件或执行。")
+		fmt.Println("已开启自动发现 · 当前账户的 Codex / Antigravity / DeepSeek Harness 历史。默认只读，写操作遵循逐设备 ACL。")
 	}
-	printPin()
+	printPairQR()
 	stop := make(chan struct{})
 	defer close(stop)
 	if auto {
 		fmt.Println("正在发现会话，无需选择文件夹。自动刷新中，输入 R 回车立即重扫。")
 		go h.scanLoop(loc, stop)
 	}
-	srv := &http.Server{Handler: h, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 32 * time.Second, IdleTimeout: 75 * time.Second, MaxHeaderBytes: 8192}
+	// WriteTimeout MUST be 0 so /v2/stream SSE is never killed at 32s; per-request deadlines are applied via ResponseController.
+	srv := &http.Server{Handler: h, ReadHeaderTimeout: 4 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 0, IdleTimeout: 75 * time.Second, MaxHeaderBytes: 8192}
 	go func() {
 		s := bufio.NewScanner(os.Stdin)
 		for s.Scan() {
@@ -554,7 +647,17 @@ func run() error {
 				srv.Close()
 				return
 			case "p":
-				printPin()
+				printPairQR()
+			case "d":
+				devs := h.devices.List()
+				fmt.Printf("已配对设备数: %d\n", len(devs))
+				for _, d := range devs {
+					state := "active"
+					if d.RevokedAtMs != nil {
+						state = "revoked"
+					}
+					fmt.Printf("  %s  %s (%s, %s) [%s]\n", d.DeviceID, d.DeviceName, d.Platform, d.KeyAlg, state)
+				}
 			case "r":
 				if h.lib != nil {
 					select {
@@ -571,13 +674,22 @@ func run() error {
 	}
 	return nil
 }
+func stdinIsTTY() bool {
+	fi, err := os.Stdin.Stat()
+	return err == nil && (fi.Mode()&os.ModeCharDevice) != 0
+}
+
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--antigravity-hook" {
 		hookInput(os.Stdin, os.Stdout)
 		return
 	}
 	if e := run(); e != nil {
-		fmt.Println(e, "\n按回车退出")
-		bufio.NewReader(os.Stdin).ReadString('\n')
+		fmt.Fprintln(os.Stderr, e)
+		if stdinIsTTY() {
+			fmt.Println("按回车退出")
+			_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
+		}
+		os.Exit(1)
 	}
 }

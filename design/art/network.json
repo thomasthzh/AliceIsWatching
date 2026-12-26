@@ -1,0 +1,18 @@
+{
+  "schema": 2,
+  "version": "2.1.0",
+  "topology": {
+    "viewport": [280, 132],
+    "hubCenter": [140, 66],
+    "hubRadius": 18,
+    "orbitRx": 98,
+    "orbitRy": 42,
+    "nodeRadius": 12,
+    "edgeStyles": {
+      "live": { "solid": true, "gapRatio": 0.0, "strokeDp": 2.0, "colorSlot": "info" },
+      "offline": { "solid": false, "gapRatio": 0.28, "strokeDp": 1.75, "colorSlot": "muted" },
+      "frozen": { "solid": false, "gapRatio": 0.34, "doubleGate": true, "strokeDp": 1.75, "colorSlot": "danger" },
+      "unknown": { "solid": false, "drawEdge": false, "dashedRing": true, "strokeDp": 1.5, "colorSlot": "muted" }
+    }
+  }
+}

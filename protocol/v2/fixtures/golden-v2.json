@@ -1,0 +1,156 @@
+{
+  "protocol": "v2",
+  "generatedBy": "host-dev",
+  "description": "Canonical Protocol v2.0 Golden Fixtures conforming to protocol/v2/schema.json",
+  "health": {
+    "protocol": "v2",
+    "ok": true
+  },
+  "pairUriPayload": {
+    "v": "2",
+    "u": "https://thzh-270kp.tailb8f499.ts.net:8443",
+    "fp": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "pk": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "n": "MTIzNDU2Nzg5MDEyMzQ1Ng",
+    "exp": 1766700060,
+    "a": "THZH-270kp",
+    "os": "win",
+    "sig": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "pairResponse": {
+    "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "machinePubKey": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "alias": "THZH-270kp",
+    "os": "win",
+    "arch": "amd64",
+    "deviceId": "dev_0123456789abcdef0123456789abcdef",
+    "acl": {
+      "agents": ["codex", "antigravity", "dsh"],
+      "sessionAllowlist": ["*"],
+      "allowWrite": true,
+      "allowApprove": true,
+      "allowDeviceAdmin": false
+    },
+    "epoch": "1766700000000",
+    "serverTimeMs": 1766700000000
+  },
+  "homeSnapshot": {
+    "watermark": {
+      "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "epoch": "1766700000000",
+      "seq": "42",
+      "scope": "summary",
+      "scopeSeq": "12"
+    },
+    "machine": {
+      "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "alias": "THZH-270kp",
+      "os": "win",
+      "arch": "amd64",
+      "epoch": "1766700000000",
+      "transportState": "live-connected",
+      "serveStatus": {
+        "tailscaleRunning": true,
+        "serveActive": true,
+        "funnelActive": false,
+        "dnsName": "thzh-270kp.tailb8f499.ts.net",
+        "httpsUrl": "https://thzh-270kp.tailb8f499.ts.net:8443"
+      },
+      "agents": [
+        {
+          "agent": "codex",
+          "agentState": "live-connected",
+          "capabilities": ["read", "send", "interrupt", "approve", "set_options"],
+          "sessionCount": 1
+        },
+        {
+          "agent": "antigravity",
+          "agentState": "hook-pending",
+          "capabilities": ["read", "send", "annotate"],
+          "sessionCount": 1,
+          "hookBadge": "installed"
+        },
+        {
+          "agent": "dsh",
+          "agentState": "history-only",
+          "capabilities": ["read"],
+          "reason": "Zstd read-only mode",
+          "sessionCount": 1
+        }
+      ],
+      "serverTimeMs": 1766700000000
+    },
+    "sessions": [
+      {
+        "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "agent": "codex",
+        "sessionId": "01a26e90-0000-0000-0000-123456789abc",
+        "title": "Verify Protocol v2 gateway",
+        "cwd": "C:\\Workspace\\demo",
+        "agentState": "live-connected",
+        "capabilities": ["read", "send", "interrupt", "approve", "set_options"],
+        "unreadCount": 0,
+        "pendingApprovals": 1,
+        "hasTaskBadge": false,
+        "hookState": "none",
+        "updatedAtMs": 1766700000000,
+        "lastPreview": "Running go test ./..."
+      }
+    ],
+    "approvals": [
+      {
+        "approvalId": "apr_0123456789abcdef01234567",
+        "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "agent": "codex",
+        "sessionId": "01a26e90-0000-0000-0000-123456789abc",
+        "turnId": "turn_99",
+        "contentVersion": "cv_9a8b7c6d",
+        "title": "Run workspace test suite",
+        "commandPreview": "go test -count=1 .",
+        "cwd": "C:\\Workspace\\demo",
+        "riskLevel": "medium",
+        "status": "pending",
+        "decidedByDeviceId": null,
+        "createdAtMs": 1766700000000,
+        "expiresAtMs": 1766700120000,
+        "serverRemainingMs": 120000
+      }
+    ],
+    "receipts": [
+      {
+        "commandId": "cmd_0123456789abcdef",
+        "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "deviceId": "dev_0123456789abcdef0123456789abcdef",
+        "agent": "codex",
+        "sessionId": "01a26e90-0000-0000-0000-123456789abc",
+        "action": "approve",
+        "payloadSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "state": "accepted",
+        "evidenceType": "approval_recorded",
+        "turnId": "turn_99",
+        "sourceEventId": "apr_0123456789abcdef01234567",
+        "errorCode": null,
+        "errorMessage": null,
+        "createdAtMs": 1766700000000,
+        "updatedAtMs": 1766700000500
+      }
+    ]
+  },
+  "streamEvent": {
+    "machineId": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "epoch": "1766700000000",
+    "seq": "43",
+    "scope": "focus",
+    "scopeSeq": "7",
+    "agent": "codex",
+    "sessionId": "01a26e90-0000-0000-0000-123456789abc",
+    "type": "delta",
+    "tsMs": 1766700001000,
+    "payload": {
+      "itemId": "msg_12",
+      "attemptId": "att_1",
+      "blockIndex": 0,
+      "textDelta": "All 35 Go tests passed."
+    }
+  }
+}

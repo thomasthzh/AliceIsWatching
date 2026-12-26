@@ -1,6 +1,6 @@
-<img src="android/res/drawable-nodpi/alice.png" width="96" alt="AliceIsWatching">
+<img src="art/AliceIsWatching.svg" width="96" alt="AliceIsWatching">
 
-# 爱丽丝在看着你 · AliceIsWatching 1.2
+# 爱丽丝在看着你 · AliceIsWatching 2.2
 
 **在 Android 上接着读 Windows 里的 Codex、Antigravity 和 DeepSeek Harness（DSH）。** 双击 Windows Host 即可自动发现当前账户的会话，免选文件夹、免选日志、免写配置。手机通过自己的 Tailscale 网络配对后直接阅读。没有云端中继，不需要把对话上传到仓库。
 

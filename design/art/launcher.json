@@ -1,0 +1,68 @@
+{
+  "schema": 2,
+  "version": "2.1.0",
+  "adaptive": {
+    "viewport": 108,
+    "safeCircleRadius": 33,
+    "maxContentRadius": 31,
+    "bgLayers": [
+      {
+        "comment": "Full-bleed obsidian night base",
+        "fillColor": "#0E1015",
+        "pathData": "M 0 0 H 108 V 108 H 0 Z"
+      },
+      {
+        "comment": "Deep twilight observatory backdrop",
+        "fillColor": "#151B2E",
+        "fillAlpha": 0.92,
+        "pathData": "M 0 0 H 108 V 68 C 82 80 26 80 0 64 Z"
+      },
+      {
+        "comment": "Soft luminous cyan-indigo radial observatory aura (multi-ring solid alpha — zero aapt:attr fragility)",
+        "fillColor": "#283964",
+        "fillAlpha": 0.42,
+        "pathData": "M 54 10 C 78.3 10 98 29.7 98 54 C 98 78.3 78.3 98 54 98 C 29.7 98 10 78.3 10 54 C 10 29.7 29.7 10 54 10 Z"
+      },
+      {
+        "comment": "Inner cyan observatory glow",
+        "fillColor": "#5EEAD4",
+        "fillAlpha": 0.14,
+        "pathData": "M 54 22 C 71.7 22 86 36.3 86 54 C 86 71.7 71.7 86 54 86 C 36.3 86 22 71.7 22 54 C 22 36.3 36.3 22 54 22 Z"
+      },
+      {
+        "comment": "Subtle orbital hairline ring",
+        "strokeColor": "#8FB8FF",
+        "strokeAlpha": 0.16,
+        "strokeWidth": 0.9,
+        "pathData": "M 54 16 C 75.0 16 92 33.0 92 54 C 92 75.0 75.0 92 54 92 C 33.0 92 16 75.0 16 54 C 16 33.0 33.0 16 54 16 Z"
+      }
+    ],
+    "fgMark": "alice",
+    "fgTransform": {
+      "scale": 0.49,
+      "translateX": 29.5,
+      "translateY": 29.5
+    },
+    "monoLayers": [
+      {
+        "comment": "Material You API 33+ monochrome silhouette: Alice crown + halo + terminal bubble",
+        "fillColor": "#FFFFFF",
+        "fillType": "evenOdd",
+        "pathData": "M 29.5 34.0 L 38.4 32.5 C 39.4 32.3 40.3 33.0 40.5 34.0 L 41.9 42.0 C 42.1 43.0 41.4 43.9 40.4 44.1 L 31.5 45.6 C 30.5 45.8 29.6 45.1 29.4 44.1 L 28.0 36.1 C 27.8 35.1 28.5 34.2 29.5 34.0 Z M 32.2 36.4 L 33.1 41.8 L 38.3 40.9 L 37.4 35.5 Z M 57.5 29.0 H 72.5 C 76.0 29.0 78.4 31.4 78.4 34.9 V 43.0 C 78.4 46.5 76.0 48.9 72.5 48.9 H 68.0 L 62.6 53.2 L 63.4 48.9 H 57.5 C 54.0 48.9 51.6 46.5 51.6 43.0 V 34.9 C 51.6 31.4 54.0 29.0 57.5 29.0 Z M 57.4 35.0 L 61.6 38.8 L 57.4 42.6 L 59.0 44.2 L 64.8 38.8 L 59.0 33.4 Z M 65.4 40.4 V 42.6 H 72.0 V 40.4 Z M 31.6 56.4 C 30.0 64.0 28.2 71.8 26.8 78.4 H 69.2 C 69.6 72.4 68.4 65.6 66.2 60.2 C 68.2 54.2 67.0 45.8 61.8 41.2 C 56.2 36.4 45.0 35.4 37.8 39.8 C 33.8 42.2 32.2 48.6 31.6 56.4 Z M 38.6 55.0 C 39.2 49.4 44.2 46.6 50.6 47.0 C 57.6 47.4 62.2 51.6 63.0 58.2 C 63.4 61.6 63.4 63.8 64.8 65.6 C 66.4 67.6 66.0 71.6 63.2 73.8 C 60.0 76.4 52.6 77.4 45.6 76.8 C 40.2 76.2 38.0 72.6 38.0 67.4 C 38.0 62.8 38.0 58.6 38.6 55.0 Z M 45.4 60.8 C 46.6 60.8 47.4 62.1 47.4 63.8 C 47.4 65.5 46.6 66.8 45.4 66.8 C 44.2 66.8 43.4 65.5 43.4 63.8 C 43.4 62.1 44.2 60.8 45.4 60.8 Z M 58.2 60.8 C 59.4 60.8 60.2 62.1 60.2 63.8 C 60.2 65.5 59.4 66.8 58.2 66.8 C 57.0 66.8 56.2 65.5 56.2 63.8 C 56.2 62.1 57.0 60.8 58.2 60.8 Z M 48.8 68.2 C 50.8 67.8 52.8 68.0 54.4 68.4 C 54.0 71.4 52.8 73.2 51.6 73.2 C 50.2 73.2 49.0 71.2 48.8 68.2 Z"
+      }
+    ]
+  },
+  "splash": {
+    "viewport": 288,
+    "safeCircleRadius": 96,
+    "maxContentRadius": 88,
+    "mark": "alice",
+    "scale": 1.48,
+    "translateX": 70.0,
+    "translateY": 69.0,
+    "haloRings": [
+      { "cx": 144, "cy": 144, "r": 86, "strokeColor": "#74E3C2", "strokeAlpha": 0.22, "strokeWidth": 1.6 },
+      { "cx": 144, "cy": 144, "r": 74, "strokeColor": "#8FB8FF", "strokeAlpha": 0.14, "strokeWidth": 1.2 }
+    ]
+  }
+}

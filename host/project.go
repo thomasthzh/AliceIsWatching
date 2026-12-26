@@ -280,9 +280,18 @@ func (p *Project) ask(question string) error {
 	p.result = ""
 	p.seq++
 	go func() {
+		codexBin, ok := resolveCodexBinary()
+		if !ok {
+			p.mu.Lock()
+			p.status = "error"
+			p.result = "电脑找不到 Codex CLI（请检查 PATH 或 WindowsApps 安装）。"
+			p.seq++
+			p.mu.Unlock()
+			return
+		}
 		ctx, cancel := context.WithTimeout(context.Background(), 4*time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, "codex", "exec", "--ephemeral", "--sandbox", "read-only", "--json", "-C", p.Root, "-")
+		cmd := exec.CommandContext(ctx, codexBin, "exec", "--ephemeral", "--sandbox", "read-only", "--json", "-C", p.Root, "-")
 		cmd.Dir = p.Root
 		cmd.Stdin = strings.NewReader(question)
 		out := &capped{limit: 6 << 20}

@@ -35,6 +35,7 @@ type Work struct {
 	Request     string        `json:"request,omitempty"`
 	Review      string        `json:"review,omitempty"`
 	Answer      chan string   `json:"-"`
+	OnDelta     func(itemID, delta string) `json:"-"`
 }
 
 var uuid = regexp.MustCompile(`(?i)^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$`)
@@ -276,7 +277,8 @@ func (p *Project) follow(l Log, b Send) error {
 	if l.active() {
 		return errors.New("未能确认最近一轮结束，请在电脑上继续")
 	}
-	if _, err := exec.LookPath("codex"); err != nil {
+	codexBin, ok := resolveCodexBinary()
+	if !ok {
 		return errors.New("电脑找不到 Codex CLI")
 	}
 	for key, j := range p.work {
@@ -291,7 +293,7 @@ func (p *Project) follow(l Log, b Send) error {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 12*time.Minute)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, "codex", "app-server", "--listen", "stdio://")
+		cmd := exec.CommandContext(ctx, codexBin, "app-server", "--listen", "stdio://")
 		cmd.Dir = p.Root
 		err := runCodex(ctx, cmd, p, l, t, b, job)
 		p.mu.Lock()
@@ -454,12 +456,12 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 			Method string
 			Result json.RawMessage
 			Params struct {
-				ThreadID, TurnID, Reason, Command, Cwd, GrantRoot, Kind string
-				NetworkApprovalContext                                  *object
-				RequestID                                               json.RawMessage
-				Plan                                                    []struct{ Step, Status string }
-				Turn                                                    struct{ ID, Status string }
-				Item                                                    struct{ Type string }
+				ThreadID, TurnID, Reason, Command, Cwd, GrantRoot, Kind, ItemID, Delta string
+				NetworkApprovalContext                                                 *object
+				RequestID                                                              json.RawMessage
+				Plan                                                                   []struct{ Step, Status string }
+				Turn                                                                   struct{ ID, Status string }
+				Item                                                                   struct{ Type string }
 			}
 			Error *struct{ Code int }
 		}
@@ -528,6 +530,16 @@ func talk(ctx context.Context, out io.Reader, in io.Writer, p *Project, l Log, t
 				p.mu.Lock()
 				w.Plan = strings.Join(plan, "\n\n")
 				p.mu.Unlock()
+			}
+			if m.Method == "item/agentMessage/delta" && a.TurnID == turn && a.Delta != "" {
+				if w.OnDelta != nil {
+					itemID := a.ItemID
+					if itemID == "" {
+						itemID = "turn_" + turn
+					}
+					w.OnDelta(itemID, a.Delta)
+				}
+				continue
 			}
 			if m.Method == "item/started" && a.TurnID == turn && approval == nil && !interrupting {
 				switch a.Item.Type {
